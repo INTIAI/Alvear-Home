@@ -1,29 +1,19 @@
-# Alvear Home - Landing Page
+# Alvear Home - Landing Page Premium
 
-### 🏭 Fábrica de Software: INTI AI
-### 🚀 Líder de Desarrollo & QA: Vanesa Larroza
+Este repositorio contiene el código fuente, la arquitectura de componentes y la lógica de despliegue de la Landing Page oficial para **Alvear Home**, desarrollada bajo los lineamientos de calidad e ingeniería de **Inti AI**.
 
----
+## 🎯 Enfoque Estratégico y de Negocio
 
-## 📌 Descripción del Proyecto
-Este repositorio contiene el desarrollo arquitectónico, maquetado semántico y control de calidad de la plataforma web principal para **Alvear Home** (Rubro: Servicios Inmobiliarios). El sistema está diseñado bajo estándares modernos de optimización, accesibilidad y rendimiento.
+El desarrollo del producto se rige bajo tres pilares fundamentales orientados a maximizar el valor de la marca y la tasa de conversión:
 
-## 🛠️ Enfoque Metodológico y Arquitectura
-* **Logica:** Priorización del diseño conceptual, lógica estructurada y validación de componentes antes de la fase de despliegue.
-* **HTML5 Semántico:** Estructuración del código optimizada para SEO técnico, indexación eficiente y compatibilidad con lectores de pantalla (Accesibilidad).
-* **Integración de IA Híbrida:** Flujo de trabajo potenciado mediante el uso estratégico de asistentes cognitivos en la nube y optimización de recursos mediante soporte de IA local en fases de laboratorio conceptual.
+- **Optimización de Rendimiento (Performance):** Arquitectura enfocada en lograr tiempos de carga ultra-bajos. Apuntamos a un score superior al 95% en los vectores de *Core Web Vitals* de Google Lighthouse, entendiendo que la velocidad es el primer punto de contacto y confianza de la marca con el usuario.
+- **Diseño de Interfaz Orientado a la Conversión (UX/UI):** Estructura visual y jerarquía de contenido diseñadas para reducir la fricción cognitiva, guiando al usuario de forma orgánica y fluida hacia los puntos de acción (Call to Action).
+- **Simplicidad Funcional:** Arquitectura limpia de una sola página (Single Page) optimizada para dispositivos móviles, garantizando una experiencia consistente y de alta fidelidad sin redundancias técnicas.
 
-## 📦 Plan de Lanzamiento e Hitos del Proyecto
-El proyecto se ejecuta bajo una metodología incremental dividida en las siguientes fases de entrega:
+## 🔒 Stack de Seguridad e Infraestructura
 
-1. **Fase 1: Arquitectura Semántica Base** (Estado actual)
-   * Definición de la estructura raíz y esqueleto HTML5 del sitio.
-2. **Fase 2: Modelado de Contenido e Identidad**
-   * Incorporación de las secciones de servicios de Alvear Home y arquitectura de la información.
-3. **Fase 3: Diseño Visual & Estilos (CSS)**
-   * Implementación de diseño responsivo y experiencia de usuario (UX/UI).
-4. **Fase 4: Control de Calidad (QA) & Auditoría**
-   * Pruebas de compatibilidad, validación de enlaces y aseguramiento de código limpio.
+Para garantizar la integridad del código y la protección de los activos digitales del cliente, se implementan las siguientes capas:
 
----
-_Proyecto bajo estándares de Calidad Completa y Seguridad desde el Diseño._
+- **Gobernanza de Datos:** Repositorio privado con políticas estrictas de control de accesos.
+- **Prevención de Fugas de Información:** Gitignore robusto para el aislamiento de variables de entorno (`.env`), secretos del servidor y registros de bases de datos locales.
+- **Modularidad:** Código estructurado en bloques limpios y reutilizables para facilitar futuras integraciones de Inteligencia Artificial o automatizaciones de back-office.
