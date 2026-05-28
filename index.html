@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+    <title>Alvear Home Colón | Refugio Privado</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <header class="hero-section">
+        <div class="hero-content">
+            <p class="hero-tagline">NATURALEZA, TERMAS Y DESCONEXIÓN REGENERATIVA A SOLO 3 HORAS DE LA CIUDAD.</p>
+            <h1>Liberá tu mente. Reclamá tu propio espacio de silencio.</h1>
+            <p class="hero-subtitle">
+                Experimentá la intimidad absoluta en un refugio diseñado para resetear el estrés cotidiano. 
+                Tu bienestar comienza acá: disfrutá de un patio nativo privado, la calidez de tu propia parrilla 
+                y la libertad de manejar tus tiempos sin horarios ni interrupciones. El escape natural que tu 
+                cerebro necesita, activo todo el año.
+            </p>
+            <a href="#contacto" class="btn-primary">Solicitar Disponibilidad</a>
+        </div>
+    </header>
+
+    <main class="gallery-container">
+        <h2>Un Recorrido por tu Refugio</h2>
+        
+        <div class="grid-spaces">
+            <section class="space-card">
+                <img src="assets/dormitorio.jpeg" alt="Descanso Profundo Alvear Home" class="card-img">
+                <h3>Descanso Profundo</h3>
+                <p>Habitación principal con vistas al patio, techos rústicos de madera y confort absoluto.</p>
+            </section>
+
+            <section class="space-card">
+                <img src="assets/patio.jpeg" alt="Parrilla y Patio Privado" class="card-img">
+                <h3>Parrilla Privada y Patio</h3>
+                <p>Tu santuario al aire libre iluminado para disfrutar la vida sin apuro.</p>
+            </section>
+
+            <section class="space-card">
+                <img src="assets/cocina.jpeg" alt="Cocina Equipada Alvear Home" class="card-img">
+                <h3>Cocina Equipada</h3>
+                <p>Práctica y funcional, pensada para tu total autonomía durante la estadía.</p>
+            </section>
+
+            <section class="space-card">
+                <img src="assets/banio.jpeg" alt="Baño Moderno Alvear Home" class="card-img">
+                <h3>Baño Completo</h3>
+                <p>Espacio moderno, pulcro y diseñado al detalle.</p>
+            </section>
+        </div>
+    </main>
+
+    <footer id="contacto" class="footer-section">
+        <h2>¿Listo para resetear la rutina?</h2>
+        <p class="footer-instruction">Dejá que el tráfico fluya. Completá tus fechas para coordinar tu experiencia.</p>
+        
+        <form id="form-reserva" class="booking-form">
+            <div class="form-group">
+                <label for="nombre" class="sr-only">Nombre Completo</label>
+                <input type="text" id="nombre" name="nombre" placeholder="Tu Nombre Completo" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="telefono" class="sr-only">Número de WhatsApp</label>
+                <input type="tel" id="telefono" name="telefono" placeholder="Tu WhatsApp (Ej: +54911...)" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="checkin" class="form-date-label">Fecha de Ingreso</label>
+                    <input type="date" id="checkin" name="checkin" required>
+                </div>
+                <div class="form-group">
+                    <label for="checkout" class="form-date-label">Fecha de Egreso</label>
+                    <input type="date" id="checkout" name="checkout" required>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn-submit">Verificar Disponibilidad y Reservar</button>
+        </form>
+
+        <p class="direct-phone">Reservas directas: 011 15 2631 1635</p>
+    </footer>
+
+    <a href="https://wa.me/549111526311635?text=Hola!%20Quiero%20consultar%20disponibilidad%20para%20Alvear%20Home%20Colón" class="btn-whatsapp" target="_blank" rel="noopener noreferrer">
+        💬 Chatear con un Asesor
+    </a>
+
+    <script src="js/script.js"></script>
+</body>
+</html>
