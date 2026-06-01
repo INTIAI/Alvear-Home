@@ -1,61 +1,80 @@
 /**
- * 🌿 ALVEAR HOME COLÓN — CONECTIVIDAD DINÁMICA & NEURO-CONVERSIÓN
- * Lógica de integración nativa para captura de leads y redirección humana.
+ * 🌿 ALVEAR HOME COLÓN — CONECTIVIDAD DINÁMICA & NEURO-CONVERSIÓN (V2)
+ * Validación de consistencia cronológica e inclusión de canal email.
  * Ingeniería de Software: Inti AI (2026).
  */
 
-document.getElementById('form-reserva').addEventListener('submit', function(e) {
-    e.preventDefault(); // 🔒 Ciberseguridad: Bloquea el parpadeo y recarga nativa del navegador
+// 🔒 CONTROL DE CONSISTENCIA CRONOLÓGICA (Mitigación del Bug de Fechas)
+const inputCheckin = document.getElementById('checkin');
+const inputCheckout = document.getElementById('checkout');
 
-    // 1. Captura atómica de los datos ingresados por el huésped
+// Escuchamos cuando el usuario cambia la fecha de entrada
+inputCheckin.addEventListener('change', function() {
+    if (inputCheckin.value) {
+        // La fecha mínima de salida debe ser el día posterior al check-in
+        const fechaSeleccionada = new Date(inputCheckin.value);
+        fechaSeleccionada.setDate(fechaSeleccionada.getDate() + 1);
+        
+        // Formateamos de vuelta a YYYY-MM-DD para el atributo 'min' del HTML
+        const anio = fechaSeleccionada.getFullYear();
+        const mes = String(fechaSeleccionada.getMonth() + 1).padStart(2, '0');
+        const dia = String(fechaSeleccionada.getDate()).padStart(2, '0');
+        
+        const fechaMinima = `${anio}-${mes}-${dia}`;
+        inputCheckout.min = fechaMinima;
+
+        // Si la fecha actual de checkout es menor o igual a la nueva fecha mínima, la limpiamos
+        if (inputCheckout.value && inputCheckout.value < fechaMinima) {
+            inputCheckout.value = '';
+        }
+    }
+});
+
+// 🚀 PROCESAMIENTO DEL FORMULARIO
+document.getElementById('form-reserva').addEventListener('submit', function(e) {
+    e.preventDefault(); // Bloquea la recarga de página
+
+    // 1. Captura atómica de datos (Incluyendo el nuevo canal Email)
     const nombre = document.getElementById('nombre').value;
     const telefono = document.getElementById('telefono').value;
+    const email = document.getElementById('email').value; // <-- Captura nueva
     const checkin = document.getElementById('checkin').value;
     const checkout = document.getElementById('checkout').value;
 
-    // 📞 INFRAESTRUCTURA DE DESTINO: Tu número de WhatsApp corporativo real
     const numeroWhatsApp = "549111526311635"; 
-
-    // 🔌 API CONECTOR: Aquí pegarás la URL larga que te otorgue Google Apps Script
     const urlGoogleScript = "https://script.google.com/macros/s/AKfycbx4aywbedGOiROw-8R0Bs7aihXx84FcQ9tmlMfuJTs7zA51eDqh048RCuDWZS5o0U-qLA/exec";
 
-    // 🧠 NEURO-FEEDBACK: Cambiamos el estado del botón para desactivar la ansiedad del usuario
+    // Neuro-feedback de procesamiento
     const botonSubmit = document.querySelector('.btn-submit');
     const textoOriginal = botonSubmit.innerText;
     botonSubmit.innerText = "PROCESANDO RESERVA...";
     botonSubmit.disabled = true;
 
-    // 🧱 ACCIÓN A: Persistencia de datos en la nube (Google Sheets) en segundo plano
-    fetch(`${urlGoogleScript}?nombre=${encodeURIComponent(nombre)}&telefono=${encodeURIComponent(telefono)}&checkin=${encodeURIComponent(checkin)}&checkout=${encodeURIComponent(checkout)}`, {
+    // Accion A: Persistencia asincrónica incorporando la nueva columna 'email'
+    fetch(`${urlGoogleScript}?nombre=${encodeURIComponent(nombre)}&telefono=${encodeURIComponent(telefono)}&email=${encodeURIComponent(email)}&checkin=${encodeURIComponent(checkin)}&checkout=${encodeURIComponent(checkout)}`, {
         method: 'POST'
     })
     .then(response => {
-        // Ejecución fluida: No esperamos al servidor, priorizamos la inmediatez de la venta
         ejecutarSaltoWhatsApp();
     })
     .catch(error => {
-        // Contingencia pasiva: Si falla internet o Google falla, la venta humana no se detiene
-        console.warn("Falla de red en Sheets mitigada. Procediendo a WhatsApp.", error);
+        console.warn("Falla de red mitigada. Procediendo a WhatsApp.", error);
         ejecutarSaltoWhatsApp();
     });
 
-    // 🧱 ACCIÓN B: Estructuración del mensaje y redirección orgánica
     function ejecutarSaltoWhatsApp() {
-        // Formateo cognitivo de fechas (Transforma el técnico 'AAAA-MM-DD' al humano 'DD/MM/AAAA')
         const fEntrada = checkin.split('-').reverse().join('/');
         const fSalida = checkout.split('-').reverse().join('/');
 
-        // Copywriting de alta conversión para el chat de recepción
-        const mensajeTexto = `¡Hola Alvear Home! 🌿 Mi nombre es ${nombre}. Solicito disponibilidad para ingresar el ${fEntrada} y egresar el ${fSalida}. Mi teléfono de contacto es ${telefono}. ¡Muchas gracias!`;
+        // Copywriting de alta conversión optimizado para recepción humana
+        const mensajeTexto = `¡Hola Alvear Home! 🌿 Mi nombre es ${nombre}. Solicito disponibilidad para ingresar el ${fEntrada} y egresar el ${fSalida}.\n\nMis datos de contacto:\n📞 Teléfono: ${telefono}\n✉️ Email: ${email}\n\n¡Muchas gracias!`;
         
-        // Construcción del enlace seguro cifrado
         const urlWhatsApp = `https://wa.me/${numeroWhatsApp}?text=${encodeURIComponent(mensajeTexto)}`;
 
-        // Reseteo preventivo del botón por si el usuario regresa con la flecha de navegación
         botonSubmit.innerText = textoOriginal;
         botonSubmit.disabled = false;
 
-        // Apertura en pestaña limpia para no destruir la sesión de la Landing Page
         window.open(urlWhatsApp, '_blank');
     }
 });
+
