@@ -1,328 +1,334 @@
 /* ==========================================================================
-   🎨 VARIABLES GLOBALES Y CONFIGURACIÓN PREMIUM
+   🌿 ALVEAR HOME | TEMA: SENSORY DARK LUXURY 
    ========================================================================== */
 :root {
-    --color-primario: #2A1E17;     /* Marrón profundo (Techos de madera / Calidez rústica) */
-    --color-acento: #D4AF37;       /* Dorado Premium (Lujo silencioso / Foco CTA) */
-    --color-acento-hover: #e6c24a; /* Dorado brillante para feedback activo */
-    --color-fondo-claro: #F9F6F0;  /* Crema suave anti-fatiga visual */
-    --color-texto-oscuro: #333333; /* Gris profundo para alta legibilidad */
-    --color-whatsapp: #25D366;     /* Verde oficial conversión rápida */
-    --color-whatsapp-hover: #20ba5a;
-    --fuente-principal: 'Helvetica Neue', Arial, sans-serif;
+    /* Paleta de Colores - CORE */
+    --palette-obsidian: #161412;
+    --palette-smoked-wood: #262320;
+    --palette-cashmere: #F4EFE6;
+    --palette-magma: #E85D38;
+    --palette-magma-hover: #D14B29;
+    --palette-zen-gold: #D4A373;
+
+    /* Asignación Semántica */
+    --color-fondo: var(--palette-obsidian);
+    --color-superficie: var(--palette-smoked-wood);
+    --color-texto-principal: var(--palette-cashmere);
+    --color-texto-secundario: rgba(244, 239, 230, 0.7);
+    --color-accion: var(--palette-magma);
+    --color-accion-hover: var(--palette-magma-hover);
+    --color-destaque: var(--palette-zen-gold);
     
-    /* ⚡ Curva de aceleración física orgánica para transiciones premium */
-    --transicion-organica: all 0.3s cubic-bezier(0.165, 0.84, 0.44, 1);
+    --fuente-principal: 'Helvetica Neue', Arial, sans-serif;
+    --transicion-suave: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-/* 🧱 RESET DE NAVEGADOR & CIBER-MEDIDAS BASE */
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; font-size: 16px; }
+
+body { 
+    font-family: var(--fuente-principal); 
+    color: var(--color-texto-principal); 
+    line-height: 1.6; 
+    background-color: var(--color-fondo); 
+    overflow-x: hidden;
 }
 
-html {
-    scroll-behavior: smooth; /* Desplazamiento fluido nativo sin librerías pesadas */
-    text-size-adjust: 100%;  /* Sincroniza el redimensionamiento en dispositivos móviles */
-}
-
-body {
-    font-family: var(--fuente-principal);
-    line-height: 1.6;
-    color: var(--color-texto-oscuro);
-    background-color: #ffffff;
-    overflow-x: hidden; /* Blindaje contra desbordamientos visuales laterales */
-}
-
-/* ==========================================================================
-   💻 [BLOQUE 1: HERO SECTION] - Optimización de impacto visual
-   ========================================================================== */
+/* 💻 HERO SECTION (Punto de anclaje visual)*/
 .hero-section {
-    background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.65)), 
-                url('../assets/hero-bg.jpeg') no-repeat center center/cover; /* ✅ Sincronizado con tu extensión nueva */
+    position: relative;
+    background: linear-gradient(to bottom, rgba(22, 20, 18, 0.75), rgba(22, 20, 18, 0.95)), 
+                url('../assets/hero-bg.png') no-repeat center center;
+    background-size: cover;
     min-height: 85vh; 
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 40px 20px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 80px 20px; 
 }
 
-.hero-content {
-    max-width: 800px;
-    color: #ffffff;
+.hero-content { 
+    max-width: 750px; 
+    z-index: 2; 
 }
 
 .hero-tagline {
-    font-size: 0.9rem;
-    letter-spacing: 2px;
+    font-size: 0.85rem;
+    letter-spacing: 3px;
     text-transform: uppercase;
-    color: var(--color-acento);
-    margin-bottom: 20px;
-    font-weight: bold;
+    color: var(--color-destaque);
+    margin-bottom: 20px; 
+    font-weight: 700;
 }
 
-.hero-section h1 {
-    font-size: 2.8rem;
-    margin-bottom: 20px;
-    line-height: 1.25;
+.hero-section h1 { 
+    font-size: clamp(2.5rem, 5vw, 4.5rem); 
+    line-height: 1.1; 
+    margin-bottom: 25px; 
+    color: var(--color-texto-principal);
+    font-weight: 500;
+    text-shadow: 0 4px 20px rgba(0,0,0,0.5);
 }
 
-.hero-subtitle {
-    font-size: 1.1rem;
-    margin-bottom: 35px;
-    opacity: 0.95;
-    text-wrap: pretty;
+.hero-subtitle { 
+    font-size: 1.15rem; 
+    color: var(--color-texto-secundario); 
+    margin: 0 auto 40px auto; 
+    text-wrap: pretty; 
 }
 
-/* 🚀 BOTÓN DE ACCIÓN HERO */
-.btn-primary {
-    display: inline-block;
-    background-color: var(--color-acento);
-    color: #000000;
-    text-decoration: none;
-    padding: 16px 36px;
-    font-weight: bold;
-    border-radius: 6px;
-    text-transform: uppercase;
+/* 🎯 BOTONES CTA */
+.btn-primary, .btn-submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color-accion);
+    color: #FFFFFF;
+    padding: 18px 45px;
+    font-size: 1.1rem; 
+    font-weight: bold; 
     letter-spacing: 1px;
-    transition: var(--transicion-organica);
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
+    text-transform: uppercase;
+    border-radius: 8px; 
+    border: none;
+    text-decoration: none;
+    cursor: pointer;
+    transition: var(--transicion-suave);
+    box-shadow: 0 8px 25px rgba(232, 93, 56, 0.35);
+    gap: 10px;
 }
 
-.btn-primary:hover {
-    transform: translateY(-3px);
-    background-color: var(--color-acento-hover);
-    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.4);
+.btn-submit { width: 100%; }
+
+.btn-primary:hover, .btn-submit:hover {
+    background-color: var(--color-accion-hover);
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 12px 30px rgba(232, 93, 56, 0.5);
 }
 
-/* ==========================================================================
-   📸 [BLOQUE 2: RECORRIDO/GALERÍA] - Grilla modular responsiva automática
-   ========================================================================== */
-.gallery-container {
-    padding: 80px 20px;
-    max-width: 1200px;
-    margin: 0 auto;
-    text-align: center;
+/* 🧠 GALERÍA SENSORIAL */
+.method-container {
+    padding: 80px 20px; 
+    max-width: 1200px; 
+    margin: 0 auto; 
 }
 
-.gallery-container h2 {
-    font-size: 2.2rem;
-    color: var(--color-primario);
-    margin-bottom: 40px;
+.method-title { 
+    font-size: 2.2rem; 
+    margin-bottom: 50px; 
+    text-align: center; 
+    color: var(--color-texto-principal);
 }
 
-.grid-spaces {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); 
-    gap: 30px;
+/* GRILLA ESTRICTA: 3 Columnas */
+.grid-spaces { 
+    display: grid; 
+    grid-template-columns: repeat(3, 1fr); 
+    gap: 30px; 
+    width: 100%;
 }
 
 .space-card {
-    background-color: var(--color-fondo-claro);
-    padding: 30px 20px;
-    border-radius: 12px;
-    border-bottom: 4px solid var(--color-primario); 
-    transition: var(--transicion-organica);
+    background-color: var(--color-superficie); 
+    border-radius: 12px; 
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: var(--transicion-suave);
+    display: flex;
+    flex-direction: column;
 }
 
 .space-card:hover {
-    transform: scale(1.02) translateY(-2px);
-    box-shadow: 0 10px 20px rgba(42, 30, 23, 0.08);
-}
-
-.space-card h3 {
-    color: var(--color-primario);
-    margin-bottom: 15px;
-    font-size: 1.4rem;
+    transform: translateY(-5px);
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+    border-color: rgba(212, 163, 115, 0.3);
 }
 
 .card-img {
     width: 100%;
-    height: 220px;
+    height: 300px; 
     object-fit: cover; 
-    border-radius: 8px;
-    margin-bottom: 20px;
-}
-
-/* ==========================================================================
-   📋 [BLOQUE 3: EMBUDO DE RESERVA PREMIUM] - Rediseño Neuro-Conversión
-   ========================================================================== */
-.footer-section {
-    background-color: var(--color-primario);
-    color: #ffffff;
-    padding: 80px 20px;
-    text-align: center;
-}
-
-.footer-section h2 {
-    font-size: 2.2rem;
-    color: var(--color-acento);
-    margin-bottom: 15px;
-}
-
-.footer-instruction {
-    margin-bottom: 20px;
-    opacity: 0.9;
-}
-
-.booking-form {
-    max-width: 520px;
-    margin: 40px auto;
-    background: linear-gradient(145deg, rgba(42, 30, 23, 0.9), rgba(25, 18, 14, 0.95)); 
-    padding: 35px;
-    border-radius: 12px; 
-    border: 1px solid rgba(212, 175, 55, 0.25); 
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3); 
-    text-align: left;
-}
-
-.form-group {
-    margin-bottom: 25px;
-    position: relative;
-}
-
-.form-date-label {
+    object-position: center 30%; 
     display: block;
-    font-size: 0.8rem;
-    color: var(--color-acento); 
-    margin-bottom: 8px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    font-weight: bold;
+    transition: opacity 0.3s ease-in-out; 
+}
+
+.card-text {
+    padding: 16px 20px; 
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.card-text h3 { 
+    color: var(--color-texto-principal); 
+    font-size: 1.2rem; 
+    margin-bottom: 4px; 
+}
+
+.card-text p { 
+    color: var(--color-texto-secundario); 
+    font-size: 0.9rem; 
+    line-height: 1.4; 
+}
+
+/* 📋 FOOTER DE CONVERSIÓN */
+.footer-section { 
+    background-color: #0E0D0C; 
+    color: var(--color-texto-principal);
+    padding: 80px 20px; 
+    display: flex;
+    justify-content: center;
+    border-top: 1px solid rgba(255,255,255,0.05);
+}
+
+.footer-content {
+    max-width: 600px;
+    text-align: center;
+    width: 100%;
+}
+
+.footer-section h2 { 
+    font-size: 2.2rem; 
+    margin-bottom: 15px; 
+}
+
+.footer-subtitle {
+    color: var(--color-texto-secundario);
+    margin-bottom: 40px;
+}
+
+.booking-form { 
+    background: var(--color-superficie); 
+    padding: 30px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
+    display: flex;
+    gap: 15px;
+    margin-bottom: 25px;
 }
 
-/* 📱 Optimización para pantallas muy angostas (Móviles de baja resolución) */
-@media (max-width: 400px) {
-    .form-row {
-        grid-template-columns: 1fr;
-        gap: 10px;
-    }
+.form-group {
+    flex: 1;
+    text-align: left;
 }
 
-.booking-form input {
-    width: 100%;
-    padding: 14px 16px;
-    background-color: rgba(255, 255, 255, 0.07); 
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 6px;
-    font-size: 1rem;
-    color: #ffffff; 
-    transition: var(--transicion-organica);
-    font-family: var(--fuente-principal);
-}
-
-.booking-form input::placeholder {
-    color: rgba(255, 255, 255, 0.4);
-}
-
-.booking-form input:focus {
-    outline: none;
-    background-color: rgba(255, 255, 255, 0.12);
-    border-color: var(--color-acento); 
-    box-shadow: 0 0 12px rgba(212, 175, 55, 0.3); 
-    transform: translateY(-1px); 
-}
-
-.booking-form input[type="date"] {
-    color-scheme: dark; 
-    cursor: pointer;
-}
-
-/* 🚀 BOTÓN DE DISPARO DEL FORMULARIO */
-.btn-submit {
-    width: 100%;
-    background: linear-gradient(135deg, #D4AF37, #B3922E); 
-    color: #000000;
-    border: none;
-    padding: 16px;
-    font-size: 1.05rem;
-    font-weight: bold;
+.form-group label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--color-destaque);
+    margin-bottom: 8px;
     text-transform: uppercase;
-    border-radius: 6px;
-    cursor: pointer;
-    letter-spacing: 1.5px;
-    box-shadow: 0 4px 15px rgba(212, 175, 55, 0.2);
-    transition: var(--transicion-organica);
+    letter-spacing: 1px;
+    font-weight: bold;
 }
 
-.btn-submit:hover {
-    background: linear-gradient(135deg, #e6c24a, #D4AF37);
-    transform: translateY(-3px); 
-    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.4); 
+.form-group input {
+    width: 100%;
+    padding: 14px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 4px;
+    font-family: var(--fuente-principal);
+    font-size: 1rem;
+    color: var(--color-texto-principal);
+}
+
+.form-group input::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+    cursor: pointer;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: var(--color-accion);
+    background: rgba(255, 255, 255, 0.1);
 }
 
 .direct-phone {
-    font-size: 1.2rem;
-    font-weight: bold;
     margin-top: 30px;
-    color: var(--color-acento);
-}
-
-/* ==========================================================================
-   🟢 [BLOQUE 4: BOTÓN FLOTANTE WHATSAPP]
-   ========================================================================== */
-.btn-whatsapp {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    background-color: var(--color-whatsapp); 
-    color: #ffffff;
-    text-decoration: none;
-    padding: 14px 26px;
-    font-weight: bold;
-    border-radius: 50px; 
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); 
-    z-index: 9999; 
-    display: flex;
-    align-items: center;
-    gap: 8px;
     font-size: 0.95rem;
-    transition: var(--transicion-organica);
+    color: var(--color-texto-secundario);
 }
 
-.btn-whatsapp:hover {
-    transform: translateY(-4px);
-    background-color: var(--color-whatsapp-hover);
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+.direct-phone strong {
+    color: var(--color-destaque);
 }
 
-/* ==========================================================================
-   👁️ ACCESIBILIDAD AVANZADA (A11y)
-   ========================================================================== */
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+/*🟢 BOTÓN FLOTANTE WHATSAPP */
+.whatsapp-float {
+    position: fixed; 
+    bottom: 30px; 
+    right: 30px; 
+    background-color: #25D366; 
+    color: white;
+    width: 60px; 
+    height: 60px; 
+    border-radius: 50%; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center;
+    box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4); 
+    z-index: 1000; 
+    transition: var(--transicion-suave);
 }
 
-@media (prefers-reduced-motion: reduce) {
-    *, .btn-primary, .btn-submit, .btn-whatsapp, .space-card {
-        animation-delay: -1ms !important;
-        animation-duration: 1ms !important;
-        animation-iteration-count: 1 !important;
-        background-attachment: scroll !important;
-        scroll-behavior: auto !important;
-        transition: none !important;
-        transform: none !important;
-    }
+.whatsapp-float:hover { 
+    transform: translateY(-5px) scale(1.05); 
+    box-shadow: 0 8px 25px rgba(37, 211, 102, 0.7); 
+    color: white; 
 }
 
+/* ==========================================
+   📱 RESPONSIVIDAD (Media Queries)
+   ========================================== */
+@media (max-width: 950px) {
+    .grid-spaces { grid-template-columns: repeat(2, 1fr); }
+}
 
+@media (max-width: 650px) {
+   .grid-spaces { grid-template-columns: 1fr; }
+    .form-row { flex-direction: column; }
+    .hero-section { padding: 60px 15px; }
+    .method-container { padding: 50px 15px; }
+    
+    .whatsapp-float { bottom: 20px; right: 20px; width: 50px; height: 50px; }
+    .whatsapp-float svg { width: 26px; height: 26px; }
+}
 
+/* ==========================================
+   🛠️ CLASES DE ESTADO Y UX
+   ========================================== */
+.oculto {
+    display: none !important;
+}
 
+.visible {
+    display: block !important;
+    animation: fadeIn 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
 
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
 
+.mensaje-alerta {
+    color: var(--color-destaque); 
+    font-size: 0.85rem; 
+    margin-bottom: 15px; 
+    border-left: 3px solid var(--color-destaque); 
+    padding-left: 10px;
+}
+
+.mensaje-exito {
+    background: rgba(37, 211, 102, 0.1); 
+    color: #25D366; 
+    padding: 15px; 
+    border-radius: 8px; 
+    text-align: center; 
+    margin-bottom: 15px; 
+    border: 1px solid #25D366;
+    font-weight: bold;
+}

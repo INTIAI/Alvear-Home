@@ -4,93 +4,152 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
     <title>Alvear Home Colón | Refugio Privado</title>
+    
+    <link rel="icon" type="image/png" href="assets/(40 x 40).png" sizes="32x32">
+    <link rel="icon" type="image/png" href="assets/(192 x 192 px).png" sizes="192x192">
+    <link rel="apple-touch-icon" href="assets/(180 x 180 px).png">
+    
+    <meta name="theme-color" content="#161412"> 
+
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
     <header class="hero-section">
         <div class="hero-content">
-            <p class="hero-tagline">NATURALEZA, TERMAS Y DESCONEXIÓN REGENERATIVA A SOLO 3 HORAS DE LA CIUDAD.</p>
-            <h1>Liberá tu mente. Reclamá tu propio espacio de silencio.</h1>
+            <p class="hero-tagline">TERMAS, NATURALEZA Y DESCONEXIÓN A 3 HORAS DE LA CIUDAD</p>
+            <h1>Tu refugio privado lejos del ruido.</h1>
             <p class="hero-subtitle">
-                Experimentá la intimidad absoluta en un refugio diseñado para resetear el estrés cotidiano. 
-                Tu bienestar comienza acá: disfrutá de un patio nativo privado, la calidez de tu propia parrilla 
-                y la libertad de manejar tus tiempos sin horarios ni interrupciones. El escape natural que tu 
-                cerebro necesita, activo todo el año.
+                Despertá con el sonido de la naturaleza y desayuná sin mirar el reloj. 
+                Alvear Home es tu espacio exclusivo en Colón para frenar, respirar y 
+                disfrutar de un patio nativo con total privacidad.
             </p>
-            <a href="#contacto" class="btn-primary">Solicitar Disponibilidad</a>
+            <a href="#contacto" class="btn-primary" aria-label="Consultar fechas disponibles">
+                Agendar Estadía
+            </a>
         </div>
     </header>
 
-    <main class="gallery-container">
-        <h2>Un Recorrido por tu Refugio</h2>
+    <main class="method-container">
+        <h2 class="method-title">Viví la experiencia Alvear</h2>
         
         <div class="grid-spaces">
-            <section class="space-card">
-                <img src="assets/dormitorio.jpeg" alt="Descanso Profundo Alvear Home" class="card-img">
-                <h3>Descanso Profundo</h3>
-                <p>Habitación principal con vistas al patio, techos rústicos de madera y confort absoluto.</p>
+            
+            <section class="space-card" data-images='["assets/dormitorio.png", "assets/cuarto.png", "assets/pasillo.png"]'>
+                <img src="assets/dormitorio.png" alt="Habitación principal" class="card-img">
+                <div class="card-text">
+                    <h3>Descanso Profundo</h3>
+                    <p>Habitación principal con vistas al patio, techos rústicos de madera y el confort absoluto para resetear tu energía.</p>
+                </div>
             </section>
 
-            <section class="space-card">
-                <img src="assets/patio.jpeg" alt="Parrilla y Patio Privado" class="card-img">
-                <h3>Parrilla Privada y Patio</h3>
-                <p>Tu santuario al aire libre iluminado para disfrutar la vida sin apuro.</p>
+            <section class="space-card" data-images='["assets/patio.png", "assets/patio1.png", "assets/Patio-lado.png", "assets/Patio-lado (1).png"]'>
+                <img src="assets/patio.png" alt="Patio privado y parrilla" class="card-img">
+                <div class="card-text">
+                    <h3>Tardes de Asado y Sol</h3>
+                    <p>Tu santuario al aire libre. Disfrutá de tu propia parrilla y un espacio verde para desconectar en total intimidad.</p>
+                </div>
             </section>
 
-            <section class="space-card">
-                <img src="assets/cocina.jpeg" alt="Cocina Equipada Alvear Home" class="card-img">
-                <h3>Cocina Equipada</h3>
-                <p>Práctica y funcional, pensada para tu total autonomía durante la estadía.</p>
+            <section class="space-card" data-images='["assets/cocina (1).png", "assets/cocina (2).png", "assets/cocina (3).png", "assets/cocina (4).png", "assets/cocina 5.png"]'>
+                <img src="assets/cocina (1).png" alt="Cocina totalmente equipada" class="card-img">
+                <div class="card-text">
+                    <h3>Autonomía Total</h3>
+                    <p>Cocina funcional y completamente equipada. Prepará tus comidas a tu ritmo, sin depender de horarios.</p>
+                </div>
             </section>
 
-            <section class="space-card">
-                <img src="assets/banio.jpeg" alt="Baño Moderno Alvear Home" class="card-img">
-                <h3>Baño Completo</h3>
-                <p>Espacio moderno, pulcro y diseñado al detalle.</p>
+            <section class="space-card" data-images='["assets/banio.png"]'>
+                <img src="assets/banio.png" alt="Baño moderno" class="card-img">
+                <div class="card-text">
+                    <h3>Detalles que Importan</h3>
+                    <p>Un espacio moderno, pulcro y diseñado al detalle para garantizar tu confort durante toda la estadía.</p>
+                </div>
             </section>
+
+            <section class="space-card" data-images='["assets/frente.png", "assets/patio-entrada.png"]'>
+                <img src="assets/frente.png" alt="Fachada Alvear Home" class="card-img">
+                <div class="card-text">
+                    <h3>Tu Refugio Privado</h3>
+                    <p>Acceso exclusivo e independiente. Una estructura sólida y segura que resguarda tu paz desde el primer momento.</p>
+                </div>
+            </section>
+
+            <section class="space-card" data-images='["assets/hero-bg.png"]'>
+                <img src="assets/hero-bg.png" alt="Interiores Alvear Home" class="card-img">
+                <div class="card-text">
+                    <h3>Calidez en cada rincón</h3>
+                    <p>Conexiones interiores que mantienen la estética rústica y elegante, haciendo que te sientas como en casa.</p>
+                </div>
+            </section>
+            
         </div>
     </main>
 
     <footer id="contacto" class="footer-section">
-        <h2>¿Listo para resetear la rutina?</h2>
-        <p class="footer-instruction">Dejá que el tráfico fluya. Completá tus fechas para coordinar tu experiencia.</p>
-        
-        <form id="form-reserva" class="booking-form">
-            <div class="form-group">
-                <label for="nombre" class="sr-only">Nombre Completo</label>
-                <input type="text" id="nombre" name="nombre" placeholder="Tu Nombre Completo" required>
-            </div>
+        <div class="footer-content">
+            <h2>Asegurá tu descanso</h2>
+            <p class="footer-subtitle">Seleccioná tus fechas y solicitá tu propuesta a medida. Podrás congelar tu estadía y bloquear el calendario abonando únicamente el valor de una noche.</p>
             
-            <div class="form-group">
-                <label for="telefono" class="sr-only">Número de WhatsApp</label>
-                <input type="tel" id="telefono" name="telefono" placeholder="Tu WhatsApp (Ej: +54911...)" required>
-            </div>
-
-            <div class="form-group">
-                <label for="email" class="form-date-label">Correo Electrónico</label>
-                <input type="email" id="email" name="email" placeholder="ejemplo@correo.com" required>
-            </div>
-             
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="checkin" class="form-date-label">Fecha de Ingreso</label>
-                    <input type="date" id="checkin" name="checkin" required>
+            <form id="form-reserva-inteligente" class="booking-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="checkin">Fecha de Ingreso</label>
+                        <input type="date" id="checkin" required aria-required="true">
+                    </div>
+                    <div class="form-group">
+                        <label for="checkout">Fecha de Egreso</label>
+                        <input type="date" id="checkout" required aria-required="true">
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label for="checkout" class="form-date-label">Fecha de Egreso</label>
-                    <input type="date" id="checkout" name="checkout" required>
-                </div>
-            </div>
-            
-            <button type="submit" class="btn-submit">Verificar Disponibilidad y Reservar</button>
-        </form>
 
-        <p class="direct-phone">Reservas directas: +54 9 3447 40-2252</p>
+                <div id="seccion-presupuesto" class="oculto">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="nombre">Nombre completo:</label>
+                            <input type="text" id="nombre" name="nombre" placeholder="Ej. Vanesa" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="correo">Tu Correo Electrónico</label>
+                            <input type="email" id="correo" name="correo" placeholder="ejemplo@correo.com" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="personas">Cantidad de Personas</label>
+                            <input type="number" id="personas" min="1" max="10" placeholder="Ej: 2" required>
+                        </div>
+                    </div>
+                    
+                    <div id="mensaje-exclusividad" class="mensaje-alerta oculto">
+                        🌿 Nuestro refugio está diseñado exclusivamente para 2 personas. Sujetaremos tu solicitud a evaluación de disponibilidad para grupos grandes.
+                    </div>
+                </div>
+
+                <div id="mensaje-exito" class="mensaje-exito oculto">
+                    Tu solicitud fue enviada. La estamos procesando y a la brevedad te responderemos.
+                </div>
+
+                <button type="button" id="btn-abrir-presupuesto" class="btn-submit">
+                    Solicitar Presupuesto
+                </button>
+
+                <button type="submit" id="btn-enviar-presupuesto" class="btn-submit oculto" style="margin-top: 15px;">
+                    Enviar Solicitud
+                </button>
+            </form>
+
+            <p class="direct-phone" style="font-size: 0.8rem; opacity: 0.8;">
+                Ecosistema digital por <a href="https://inti-ai-zeta.vercel.app/" target="_blank" rel="noopener noreferrer" style="color: var(--color-destaque); text-decoration: none; font-weight: bold; letter-spacing: 0.5px;">INTI AI</a>
+            </p>
+        </div>
     </footer>
 
-    <a href="https://wa.me/5493447402252?text=Hola%20Alvear%20Home.%20Quisiera%20consultar%20disponibilidad%20y%20tarifas.%20Gracias." class="btn-whatsapp" target="_blank" rel="noopener noreferrer">
-        💬 Chatear con un Asesor
+    <a href="https://wa.me/5491126311635?text=%C2%A1Hola!%20Estoy%20viendo%20la%20web%20y%20me%20gustar%C3%ADa%20hablar%20con%20alguien%20del%20equipo%20para%20que%20me%20asesore%20con%20mi%20estad%C3%ADa." class="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp">
+        <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
+            <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/>
+        </svg>
     </a>
 
     <script src="js/script.js"></script>
