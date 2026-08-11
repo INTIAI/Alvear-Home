@@ -1,47 +1,42 @@
-# 🌿 Alvear Home Colón — Landing Page Premium de Alta Conversión
+# 🌿 Alvear Home Colón — Ecosistema Digital & Orquestación de Reservas
 
-Este repositorio contiene el código fuente, la arquitectura de componentes y la lógica de implementación de la Landing Page oficial para **Alvear Home Colón**, desarrollada bajo los lineamientos de calidad, ciberseguridad e ingeniería de **Inti AI**.
+Este repositorio contiene la arquitectura, el código fuente y la lógica de integración backend de la plataforma oficial para **Alvear Home Colón**. Desarrollado bajo los estándares de ingeniería de software, ciberseguridad y automatización cognitiva de **INTI AI**.
 
-El producto se entrega como un software consolidado, optimizado para producción y diseñado de forma soberana mediante código nativo, garantizando al cliente el control absoluto de su infraestructura digital sin dependencias de terceros.
-
----
-
-## 🎯 Enfoque Estratégico y de Negocio
-
-El desarrollo del producto se rige bajo tres pilares fundamentales orientados a maximizar el valor de la marca y la tasa de conversión líquida:
-
-* **Optimización de Rendimiento Atómico (Performance):** Arquitectura enfocada en lograr tiempos de carga ultra-bajos. Estructurada para superar el 95% en los vectores de *Core Web Vitals* de Google Lighthouse, mitigando la tasa de rebote y asegurando el posicionamiento orgánico (SEO).
-* **Neuro-Diseño de Interfaz (UX/UI):** Estructura visual y jerarquía de contenido diseñadas bajo principios de ciencias cognitivas para reducir la fricción. La paleta cromática de baja saturación (marrones profundos y cremas) y la suavización orgánica de bordes reducen la resistencia cerebral y guían al usuario de forma fluida hacia los puntos de acción (*Call to Action*).
-* **Simplicidad Funcional y Responsiva:** Arquitectura limpia de una sola página (*Single Page*) con adaptación fluida automática (*Grid Media-Queries*), garantizando una experiencia de alta fidelidad consistente en dispositivos móviles y de escritorio.
+El proyecto trasciende la clásica *Landing Page* estática para convertirse en un **motor de captación orquestado**, combinando desarrollo nativo de alto rendimiento (Zero-Dependencies) con principios de Neuroventas y enrutamiento asíncrono de datos.
 
 ---
 
-## 🔒 Pila de Seguridad e Infraestructura (Defensa por Capas)
+## 🚀 Arquitectura Técnica y Orquestación
 
-Para garantizar la integridad del código, el rendimiento y la protección de los activos digitales, el software implementa un enfoque de **Defensa en Profundidad**:
+Para garantizar escalabilidad, seguridad y tiempos de respuesta ultra-bajos, el ecosistema fue construido eludiendo frameworks pesados, apostando por una base sólida y auditable:
 
-* **Gobernanza y Privacidad:** Repositorio estructurado con un archivo `.gitignore` robusto para el aislamiento estricto de credenciales, secretos de servidor y variables de entorno (`.env`), previniendo fugas de información en entornos públicos.
-* **Aislamiento de Inyección Visual:** Ausencia total de estilos en línea (*inline styles*). La separación absoluta entre la capa semántica (`HTML5`) y la capa de presentación (`CSS3`) blinda la interfaz contra vulnerabilidades de inyección y facilita la futura implementación de Políticas de Seguridad de Contenido (CSP).
-* **Protección de Origen (Anti-Tabnabbing):** Todos los hipervínculos salientes a canales externos cuentan con los atributos de seguridad estricta `target="_blank" rel="noopener noreferrer"`, bloqueando accesos maliciosos al hilo de ejecución del navegador desde pestañas secundarias.
-
----
-
-## 👁️ Inclusión, Accesibilidad (A11y) & Salud Digital
-
-El código integra estándares de vanguardia internacional para garantizar un acceso universal y responsable:
-
-* **Inclusión Auditiva:** Estructuración semántica estricta combinada con utilidades de ocultación visual (`.sr-only`) para proveer contexto sintáctico transparente a softwares lectores de pantalla utilizados por personas con discapacidad visual.
-* **Inclusión de Salud Digital:** Implementación activa de media queries de reducción de movimiento (`@media (prefers-reduced-motion)`). El sistema operativo del usuario comunica sus preferencias neurológicas de forma automática; ante sensibilidades como vértigo o migrañas crónicas, el código suprime o atenúa las transiciones físicas para proteger su bienestar.
+* **JavaScript Vanilla (ES6+) y Fetch API:** Lógica de estado y peticiones asíncronas (`async/await`) manejadas nativamente. Reducción absoluta de dependencias de terceros, minimizando vectores de ataque y deuda técnica.
+* **Orquestación y Webhooks (Microservicios):** Integración directa con **Make.com** mediante un *Custom Webhook*. El front-end empaqueta la data validada (JSON payload) y la delega a un enrutador lógico en la nube, separando la capa de presentación de la lógica de negocio.
+* **Manejo de Errores y Resiliencia:** Bloques `try...catch...finally` implementados para prever fallos de red del cliente, asegurando una degradación elegante de la UI (User Interface) y recuperación automática del estado de los botones.
 
 ---
 
-## 🏁 Conclusión del Proyecto & Escalabilidad Futura
+## 🧠 Neuroventas y Optimización de Conversión (CRO)
 
-La Landing Page de **Alvear Home Colón** se consolida como un producto digital terminado, de alta fidelidad visual y técnicamente blindado. Al estar desarrollado bajo una arquitectura modular y desacoplada (*Serviceless*), el software queda perfectamente preparado para:
+El código no solo procesa datos, sino que está diseñado bajo principios de ciencias cognitivas para guiar la decisión del usuario:
 
-1. El despliegue inmediato en servidores de producción de alta disponibilidad (Edge Network).
-2. La integración directa de la API de captura de datos (conexión segura a bases de datos en la nube como Google Sheets).
-3. El acoplamiento futuro de módulos de Inteligencia Artificial Avanzada (Agentes IA / sistemas RAG) en el backend de mensajería, convirtiendo este escaparate premium en un embudo automatizado de reservas las 24 horas del día.
+* **Fricción Cero en UI:** Despliegue dinámico de campos del formulario. El usuario se compromete con la acción ("Solicitar Presupuesto") antes de enfrentarse a la carga cognitiva de llenar sus datos personales.
+* **Copywriting Integrado en el Código:** Estados de botones dinámicos (`"ENVIANDO SOLICITUD..."`) y mensajes de error amigables. Eliminación de jerga técnica bancaria en favor de un lenguaje tangible (*"el valor de una noche"*), reduciendo el nivel de estrés en la etapa de pago.
+* **Validación en Tiempo Real:** Filtros lógicos que previenen errores humanos (ej. impedir que el *checkout* sea anterior al *check-in*) y protegen el embudo de ventas de grupos que excedan la capacidad del refugio.
 
 ---
-*Garantía de Ingeniería de Software — Inti AI, 2026.*
+
+## 🔒 Pila de Seguridad (Defensa en Profundidad)
+
+* **Sanitización Estricta (Regex):** Expresiones Regulares en el front-end que bloquean inyecciones XSS y caracteres inválidos antes de que el paquete de red sea construido. Protege la base de datos de los agentes orquestadores.
+* **Aislamiento de Inyección Visual:** Ausencia total de estilos en línea (*inline styles*). Separación absoluta entre la capa semántica (`HTML5`) y la capa de presentación (`CSS3`).
+* **Protección de Origen (Anti-Tabnabbing):** Todos los hipervínculos salientes a canales externos cuentan con los atributos de seguridad estricta `target="_blank" rel="noopener noreferrer"`.
+
+---
+
+## 🏁 Escalabilidad y Futuro (AI-Ready)
+
+Este ecosistema ha sido diseñado modularmente para escalar. La infraestructura actual es la base ideal para la futura conexión de **Agentes de IA (LLMs)** en el flujo de Make.com. Gracias a la pureza de la extracción de datos, el sistema está preparado para que un agente cognitivo lea el *payload*, evalúe el perfil del cliente y redacte respuestas 100% hiper-personalizadas sin intervención humana.
+
+---
+*Ingeniería, Marketing y Ecosistemas Digitales — INTI AI, 2026.*
