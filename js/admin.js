@@ -5,6 +5,14 @@ const avisoEl = document.getElementById('aviso');
 const accesoEl = document.getElementById('acceso');
 const panelEl = document.getElementById('panel');
 const claveInput = document.getElementById('acceso-clave');
+const sesionEl = document.getElementById('sesion-estado');
+const salirEl = document.getElementById('btn-salir');
+
+const pintarSesion = (dentro) => {
+    sesionEl.textContent = dentro ? 'Sesión iniciada' : 'Sin sesión';
+    sesionEl.dataset.estado = dentro ? 'adentro' : 'fuera';
+    salirEl.hidden = !dentro;
+};
 
 const aviso = (texto, tipo = 'ok') => {
     avisoEl.textContent = texto;
@@ -79,6 +87,18 @@ const conEspacio = (contenedor, elemento) => {
     contenedor.appendChild(elemento);
 };
 
+const columnasDe = (tabla) => document.querySelectorAll('#' + tabla + ' thead th').length;
+
+const filaVacia = (tabla, texto) => {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td');
+    td.colSpan = columnasDe(tabla);
+    td.className = 'vacio';
+    td.textContent = texto;
+    tr.appendChild(td);
+    return tr;
+};
+
 const verificarAcceso = async () => {
     const { status } = await pedir('/tarifas');
     const sinAcceso = status === 401 || status === 403;
@@ -86,10 +106,12 @@ const verificarAcceso = async () => {
         if (leerClave()) guardarClave('');
         accesoEl.classList.remove('oculto');
         panelEl.classList.add('oculto');
+        pintarSesion(false);
         return false;
     }
     accesoEl.classList.add('oculto');
     panelEl.classList.remove('oculto');
+    pintarSesion(true);
     return true;
 };
 
@@ -133,7 +155,7 @@ const cargarReservas = async () => {
         tr.appendChild(celda(formatear(r.sena)));
 
         const tdEstado = document.createElement('td');
-        tdEstado.className = 'cel-estado ' + clsEstado(r.estado);
+        tdEstado.className = 'cel-estado badge ' + clsEstado(r.estado);
         tdEstado.textContent = r.estado || '—';
         tr.appendChild(tdEstado);
 
@@ -151,6 +173,7 @@ const cargarReservas = async () => {
         tr.appendChild(tdAcciones);
         cuerpo.appendChild(tr);
     }
+    if (!lista.length) cuerpo.appendChild(filaVacia('tabla-reservas', 'Todavía no hay reservas.'));
 };
 
 const cambiarEstado = async (id, estado) => {
@@ -169,9 +192,10 @@ const cargarTarifas = async () => {
     if (status === 401 || status === 403) { await verificarAcceso(); return; }
     if (!datos.ok) { aviso('No se pudieron cargar las tarifas.', 'err'); return; }
 
+    const lista = datos.tarifas || [];
     const cuerpo = document.getElementById('cuerpo-tarifas');
     cuerpo.textContent = '';
-    for (const t of datos.tarifas || []) {
+    for (const t of lista) {
         const tr = document.createElement('tr');
         tr.appendChild(celdaId(t.id));
         tr.appendChild(celda(t.fecha_desde));
@@ -185,6 +209,7 @@ const cargarTarifas = async () => {
         tr.appendChild(td);
         cuerpo.appendChild(tr);
     }
+    if (!lista.length) cuerpo.appendChild(filaVacia('tabla-tarifas', 'Sin tarifas cargadas.'));
 };
 
 const cargarBloqueos = async () => {
@@ -192,9 +217,10 @@ const cargarBloqueos = async () => {
     if (status === 401 || status === 403) { await verificarAcceso(); return; }
     if (!datos.ok) { aviso('No se pudieron cargar los bloqueos.', 'err'); return; }
 
+    const lista = datos.bloqueos || [];
     const cuerpo = document.getElementById('cuerpo-bloqueos');
     cuerpo.textContent = '';
-    for (const b of datos.bloqueos || []) {
+    for (const b of lista) {
         const tr = document.createElement('tr');
         tr.appendChild(celdaId(b.id));
         tr.appendChild(celda(b.fecha_desde));
@@ -205,6 +231,7 @@ const cargarBloqueos = async () => {
         tr.appendChild(td);
         cuerpo.appendChild(tr);
     }
+    if (!lista.length) cuerpo.appendChild(filaVacia('tabla-bloqueos', 'Sin bloqueos de fechas.'));
 };
 
 const eliminarTarifa = async (id) => {
@@ -286,7 +313,15 @@ document.getElementById('btn-guardar-bloqueo').addEventListener('click', async (
 });
 
 document.getElementById('btn-refrescar').addEventListener('click', cargarReservas);
-document.getElementById('filtro-estado').addEventListener('change', cargarReservas);
+
+salirEl.addEventListener('click', () => {
+    guardarClave('');
+    claveInput.value = '';
+    accesoEl.classList.remove('oculto');
+    panelEl.classList.add('oculto');
+    pintarSesion(false);
+    claveInput.focus();
+});document.getElementById('filtro-estado').addEventListener('change', cargarReservas);
 document.getElementById('filtro-desde').addEventListener('change', cargarReservas);
 document.getElementById('filtro-hasta').addEventListener('change', cargarReservas);
 

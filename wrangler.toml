@@ -20,7 +20,7 @@ pages_build_output_dir = "dist"
 # MP_ACCESS_TOKEN
 # MP_WEBHOOK_SECRET
 # PUBLIC_BASE_URL = "https://alvear-home.pages.dev"  # dominio real de Pages
-# ADMIN_EMAILS = "alvearhomecolon@gmail.com"         # emails autorizados al panel (separados por coma)
+# ADMIN_EMAILS = ""                                  # emails autorizados al panel (separados por coma)
 # ADMIN_TOKEN                                        # fallback si no usás Cloudflare Access
 
 # ------------------------------------------------------------

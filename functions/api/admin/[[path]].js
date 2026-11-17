@@ -9,12 +9,29 @@ const VENTANA_IP_SEG = 600;
 const ESTADOS_VALIDOS = Object.values(ESTADOS);
 
 
+// Comparación en tiempo constante: no corta ante la primera diferencia,
+// así no se infiere el token correcto midiendo el tiempo de respuesta.
+const cifrador = new TextEncoder();
+
+function igualdadSegura(a, b) {
+    const va = cifrador.encode(String(a ?? ''));
+    const vb = cifrador.encode(String(b ?? ''));
+    let dif = va.length ^ vb.length;
+    const n = Math.max(va.length, vb.length);
+    for (let i = 0; i < n; i += 1) {
+        dif |= (va[i] || 0) ^ (vb[i] || 0);
+    }
+    return dif === 0;
+}
+
+
+// Falla cerrado: si no hay lista cargada, nadie entra por sesión automática.
 function correoAutorizado(env, correo) {
     if (!correo) return false;
     const lista = (typeof env.ADMIN_EMAILS === 'string' && env.ADMIN_EMAILS.trim())
         ? env.ADMIN_EMAILS.split(',').map((c) => c.trim().toLowerCase()).filter(Boolean)
         : [];
-    return lista.length > 0 ? lista.includes(correo.toLowerCase()) : true;
+    return lista.length > 0 && lista.includes(correo.toLowerCase());
 }
 
 
@@ -22,10 +39,11 @@ function quien(env, request) {
     // Cloudflare Access inyecta este header cuando la ruta está protegida.
     const acceso = (request.headers.get('cf-access-authenticated-user-email') || '').trim();
     if (acceso && correoAutorizado(env, acceso)) return acceso;
-    // Fallback simple: Bearer token.
+    // Fallback simple: Bearer token (también falla cerrado si no está configurado).
     const auth = (request.headers.get('authorization') || '').trim();
     const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    if (token && typeof env.ADMIN_TOKEN === 'string' && token === env.ADMIN_TOKEN) return 'token';
+    const esperado = (typeof env.ADMIN_TOKEN === 'string') ? env.ADMIN_TOKEN.trim() : '';
+    if (token && esperado && igualdadSegura(token, esperado)) return 'token';
     return null;
 }
 

@@ -731,3 +731,67 @@ test('panel admin: cambiar estado de una reserva inexistente → 404', async () 
     });
     assert.equal(r.status, 404);
 });
+
+test('panel admin: sin ADMIN_EMAILS no entra nadie por sesión automática (falla cerrado)', async () => {
+    const env = adminEnv();
+    const r = await admin({
+        request: get('/api/admin/reservas', '10.0.0.7', {
+            'cf-access-authenticated-user-email': 'duena@ejemplo.com',
+        }),
+        env,
+    });
+    assert.equal(r.status, 403, 'lista vacía → nadie entra por el header de sesión');
+});
+
+test('panel admin: la sesión automática solo deja los correos de la lista', async () => {
+    const env = adminEnv();
+    env.ADMIN_EMAILS = 'duena@alvear.test,  equipo@alvear.test';
+
+    const dentro = await admin({
+        request: get('/api/admin/reservas', '10.0.0.8', {
+            'cf-access-authenticated-user-email': 'Equipo@Alvear.test',
+        }),
+        env,
+    });
+    assert.equal(dentro.status, 200, 'correo de la lista (mayúsculas distintas) → 200');
+
+    const fuera = await admin({
+        request: get('/api/admin/reservas', '10.0.0.9', {
+            'cf-access-authenticated-user-email': 'intruso@ejemplo.com',
+        }),
+        env,
+    });
+    assert.equal(fuera.status, 403, 'correo ajeno → 403');
+});
+
+test('panel admin: el token se compara completo (prefijos y longitudes distintas no valen)', async () => {
+    const env = adminEnv();
+    const variantes = [
+        'tok-admin-tes',
+        'tok-admin-testX',
+        'tok_admin_test',
+        'TOK-ADMIN-TEST',
+    ];
+    for (const [i, token] of variantes.entries()) {
+        const r = await admin({
+            request: get('/api/admin/reservas', `10.0.1.${i}`, { Authorization: `Bearer ${token}` }),
+            env,
+        });
+        assert.equal(r.status, 403, `"${token}" no debe abrir el panel`);
+    }
+
+    const buena = await admin({
+        request: get('/api/admin/reservas', '10.0.1.9', { Authorization: 'Bearer tok-admin-test' }),
+        env,
+    });
+    assert.equal(buena.status, 200, 'el token exacto sigue entrando');
+});
+
+test('panel admin: sin ADMIN_TOKEN configurado el Bearer no abre nada (falla cerrado)', async () => {
+    const env = envCon();
+    const r = await admin({
+        request: get('/api/admin/reservas', '10.0.1.20', { Authorization: 'Bearer cualquiera' }),
+        env,
+    });
+    assert.equal(r.status, 403);
+});
