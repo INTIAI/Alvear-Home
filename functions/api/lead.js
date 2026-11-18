@@ -1,0 +1,92 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+import {
+    MAX_BODY_BYTES,
+    validarLead,
+    chequearRateLimit,
+} from '../../lib/lead-core.js';
+import { reenviarAMake } from '../../lib/make-adapter.js';
+import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA } from '../../lib/api-http.js';
+
+const LIMITE_IP = 5;
+const VENTANA_IP_SEG = 600;
+
+export async function onRequest(context) {
+    try {
+        const { request, env } = context;
+
+        if (request.method !== 'POST') {
+            return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'POST' });
+        }
+
+        const ip = request.headers.get('cf-connecting-ip') || 'desconocida';
+
+
+
+
+        const rl = await chequearRateLimit(env.RATE_KV, `lead:${ip}`, LIMITE_IP, VENTANA_IP_SEG);
+        if (!rl.permitido) {
+            return json(429, { ok: false, error: MSG_LIMITE }, {
+                'Retry-After': String(VENTANA_IP_SEG),
+            });
+        }
+
+
+        const texto = await request.text();
+        if (texto.length > MAX_BODY_BYTES) {
+            return json(413, { ok: false, error: MSG_INVALIDA });
+        }
+
+
+        let payload;
+        try {
+            payload = JSON.parse(texto);
+        } catch {
+            return json(400, { ok: false, error: MSG_INVALIDA });
+        }
+
+
+        const resultado = validarLead(payload);
+        if (resultado.honeypot) {
+
+            console.warn('lead: honeypot disparado (bot detectado).');
+            return json(200, { ok: true });
+        }
+        if (!resultado.ok) {
+            return json(422, { ok: false, errores: resultado.errores });
+        }
+
+
+        const forward = await reenviarAMake({
+            url: env.MAKE_WEBHOOK_URL,
+            token: env.MAKE_WEBHOOK_TOKEN,
+            payload: { ...resultado.valor, ip_origen: ip },
+        });
+
+        if (!forward.ok) {
+
+
+            return json(502, { ok: false, error: MSG_FALLA });
+        }
+
+        return json(200, { ok: true });
+    } catch (e) {
+
+
+        console.error('lead: error interno', e && e.message);
+        return json(500, { ok: false, error: MSG_FALLA });
+    }
+}
