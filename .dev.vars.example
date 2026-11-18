@@ -1,0 +1,5 @@
+# Copiar a `.dev.vars` (gitignored) para `npm run dev`.
+# En producción: dashboard de Cloudflare Pages → Settings → Environment variables.
+MAKE_WEBHOOK_URL=https://hook.eu1.make.com/REEMPLAZAR_CON_EL_NUEVO_TOKEN_ROTADO
+MAKE_WEBHOOK_TOKEN=REEMPLAZAR
+RATE_SALT=REEMPLAZAR

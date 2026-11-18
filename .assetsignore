@@ -1,0 +1,16 @@
+# .assetsignore — qué NO subir como assets estáticos a Cloudflare Pages
+# (functions/ y lib/ son código de servidor; el resto es material interno)
+functions/
+lib/
+tests/
+scripts/
+pendientes/
+node_modules/
+*.md
+package.json
+wrangler.toml
+.dev.vars
+.dev.vars.example
+.gitignore
+.git/
+.wrangler/

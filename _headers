@@ -1,0 +1,20 @@
+# ============================================================
+# Cloudflare Pages — cabeceras de seguridad (Fase 0)
+# ============================================================
+
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Resource-Policy: same-origin
+  X-Permitted-Cross-Domain-Policies: none
+
+# Nota (Fase 4 — medición): al agregar GA4/GTM/Meta Pixel, ampliar
+#   script-src  → 'self' https://www.googletagmanager.com https://connect.facebook.net
+#   connect-src → 'self' https://www.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.facebook.com
+#   img-src     → 'self' data: https://www.facebook.com https://www.google-analytics.com
+# No agregar 'unsafe-inline' a script-src en ningún caso.

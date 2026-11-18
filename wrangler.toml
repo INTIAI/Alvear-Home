@@ -1,0 +1,58 @@
+# Cloudflare Pages — configuración del proyecto
+# Docs: https://developers.cloudflare.com/pages/configuration/wrangler-configuration/
+name = "alvear-home"
+compatibility_date = "2026-11-01"
+pages_build_output_dir = "dist"
+
+# IMPORTANTE (repo público): acá NO van secretos.
+#   MAKE_WEBHOOK_URL, MAKE_WEBHOOK_TOKEN y RATE_SALT se configuran como
+#   Secrets del proyecto en el dashboard de Cloudflare Pages
+#   (Settings → Environment variables → Secrets), o localmente en `.dev.vars`
+#   (gitignored). Ver `.dev.vars.example`.
+#
+# [vars]
+# MAKE_WEBHOOK_URL = ""        # ← NO commitear valores reales
+# MAKE_WEBHOOK_TOKEN = ""
+# RATE_SALT = ""
+# Fase 2 — reservas:
+# MAKE_RESERVA_URL  (ver comentarios más abajo)
+# MAKE_RESERVA_TOKEN
+# MP_ACCESS_TOKEN
+# MP_WEBHOOK_SECRET
+# PUBLIC_BASE_URL = "https://alvear-home.pages.dev"  # dominio real de Pages
+# ADMIN_EMAILS = "alvearhomecolon@gmail.com"         # emails autorizados al panel (separados por coma)
+# ADMIN_TOKEN                                        # fallback si no usás Cloudflare Access
+
+# ------------------------------------------------------------
+# Fase 2 — Motor de reservas (D1 + Mercado Pago + Make)
+#
+# 1) Base creada: alvear-reservas (binding D1 abajo, con el id real).
+#    Si hubiera que recrearla:  npx wrangler d1 create alvear-reservas
+#    y pegar el nuevo id abajo (en local wrangler usa su propio sqlite
+#    y no verifica el id; en Pages hay que pegarlo igual).
+# 2) Secrets del proyecto (dashboard → Settings → Environment
+#    variables → Secrets, o localmente en `.dev.vars`):
+#      MP_ACCESS_TOKEN     token de Mercado Pago (producción)
+#      MP_WEBHOOK_SECRET   opcional: firma de webhooks. Activar
+#                         SOLO tras validar con cuenta de prueba
+#      MAKE_RESERVA_URL    webhook del escenario de email de
+#                         confirmación (Make) — distinto del de
+#                         leads
+#      MAKE_RESERVA_TOKEN  opcional, igual que el de leads
+#      PUBLIC_BASE_URL     dominio definitivo (back_urls de MP),
+#                         ej: https://alvear-home.pages.dev
+#      ADMIN_EMAILS / ADMIN_TOKEN: acceso al panel /admin
+#    (los de Fase 1 siguen: MAKE_WEBHOOK_URL, MAKE_WEBHOOK_TOKEN,
+#     RATE_SALT, RATE_KV)
+# 3) Las tarifas ya están cargadas en la tabla `tarifas` (sin precios,
+#    /api/reserve responde 503 con fallback a lead — nunca se pierde
+#    un contacto). Se editan desde /admin.
+# ------------------------------------------------------------
+[[d1_databases]]
+binding = "D1"
+database_name = "alvear-reservas"
+database_id = "efd59457-5568-4923-b363-be4b66a23ce0"
+
+[[kv_namespaces]]
+binding = "RATE_KV"
+id = "602a81b92fdd4644a960b4eb142dc636"

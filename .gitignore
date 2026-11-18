@@ -5,6 +5,7 @@
 .env.local
 .env.*.local
 *.env
+.dev.vars
 config/secrets/*
 credentials.json
 *.pem
@@ -26,6 +27,7 @@ credentials.json
 # ==========================================
 node_modules/
 /bower_components
+dist/
 .pnp
 .pnp.js
 package-lock.json
@@ -57,6 +59,13 @@ desktop.ini
 *.sln
 *.swp
 .windsurf/
+
+# Artefactos locales de la toolchain de despliegue
+# (contienen rutas absolutas de esta máquina)
+.wrangler/
+
+# Docs internos de trabajo: NO van al repo público
+pendientes/
 
 # ==========================================
 # CAPA 6: CONFIGURACIONES LOCALES DE DOCKER

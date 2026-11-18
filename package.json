@@ -1,0 +1,17 @@
+{
+  "name": "alvear-home",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Alvear Home Colón — landing + motor de reservas (Cloudflare Pages)",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test tests/lead-core.test.js tests/static.test.js tests/adapters.test.js tests/api-lead.test.js tests/reservas-core.test.js tests/reservas-store.test.js tests/api-reservas.test.js",
+    "check": "node --check js/script.js && node --check js/admin.js && node --check js/inmersiva.js && node --check js/experiencia.js && node --check lib/lead-core.js && node --check lib/make-adapter.js && node --check lib/api-http.js && node --check lib/reservas-core.js && node --check lib/reservas-store.js && node --check lib/mp-adapter.js && node --check functions/api/lead.js && node --check functions/api/availability.js && node --check functions/api/reserve.js && node --check functions/api/mp-webhook.js && node --check \"functions/api/admin/[[path]].js\" && node --check functions/api/tarifas.js",
+    "build": "node scripts/build.mjs",
+    "dev": "npm run build && npx wrangler pages dev dist --port 8788",
+    "deploy": "npm run build && npx wrangler pages deploy dist --project-name=alvear-home"
+  }
+}
