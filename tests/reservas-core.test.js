@@ -1,0 +1,217 @@
+// ============================================================
+// tests/reservas-core.test.js — núcleo puro del motor de reservas
+// Sin red, sin servicios externos: solo lógica.
+// node --test tests/reservas-core.test.js
+// ============================================================
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+
+import {
+    ESTADOS,
+    MINUTOS_BLOQUEO_PENDIENTE,
+    HORAS_BLOQUEO_PAGO_PENDIENTE,
+    NOCHES_SENA,
+    rangosSolapan,
+    filtrarBloqueantes,
+    hayDisponibilidad,
+    fechasOcupadas,
+    sumarUnDia,
+    resolverTarifa,
+    calcularImporte,
+    estadoDesdePagoMP,
+    bloqueoPendiente,
+    bloqueoPagoPendiente,
+    bloqueoVigente,
+    manifestFirma,
+    parsearFirma,
+    verificarFirmaMP,
+    nuevoId,
+} from '../lib/reservas-core.js';
+
+// ------------------------------------------------------------
+// Solapamiento
+// ------------------------------------------------------------
+
+test('rangosSolapan: [a, b) semabierto — el checkout no ocupa', () => {
+    assert.equal(rangosSolapan('2026-12-10', '2026-12-15', '2026-12-14', '2026-12-20'), true);
+    assert.equal(rangosSolapan('2026-12-10', '2026-12-15', '2026-12-15', '2026-12-20'), false, 'adyacentes no solapan');
+    assert.equal(rangosSolapan('2026-12-10', '2026-12-15', '2026-12-01', '2026-12-10'), false, 'adyacente anterior no solapa');
+    assert.equal(rangosSolapan('2026-12-10', '2026-12-20', '2026-12-12', '2026-12-14'), true, 'contenido solapa');
+    assert.equal(rangosSolapan('2026-12-10', '2026-12-12', '2026-12-05', '2026-12-30'), true, 'contenedor solapa');
+});
+
+test('hayDisponibilidad ignora el checkout como noche ocupada', () => {
+    const ocupadas = [{ checkin: '2026-12-10', checkout: '2026-12-15' }];
+    assert.equal(hayDisponibilidad(ocupadas, '2026-12-15', '2026-12-18'), true, 'entra justo cuando sale la otra');
+    assert.equal(hayDisponibilidad(ocupadas, '2026-12-14', '2026-12-16'), false, 'solape real');
+    assert.equal(hayDisponibilidad([], '2026-12-10', '2026-12-15'), true, 'sin ocupaciones');
+});
+
+// ------------------------------------------------------------
+// Filtro de bloqueos
+// ------------------------------------------------------------
+
+test('filtrarBloqueantes: pagada siempre; pendiente solo si el bloqueo vive', () => {
+    const ahora = '2026-11-13T12:00:00.000Z';
+    const filas = [
+        { estado: ESTADOS.PAGADA, bloqueado_hasta: null },
+        { estado: ESTADOS.PENDIENTE, bloqueado_hasta: '2026-11-13T12:30:00.000Z' }, // vigente
+        { estado: ESTADOS.PENDIENTE, bloqueado_hasta: '2026-11-13T11:00:00.000Z' }, // vencida
+        { estado: ESTADOS.EXPIRADA, bloqueado_hasta: '2026-11-13T12:30:00.000Z' },
+        { estado: ESTADOS.CANCELADA, bloqueado_hasta: null },
+    ];
+    const activas = filtrarBloqueantes(filas, ahora);
+    assert.equal(activas.length, 2);
+    assert.equal(activas[0].estado, ESTADOS.PAGADA);
+    assert.equal(activas[1].estado, ESTADOS.PENDIENTE);
+});
+
+test('bloqueoVigente: solo pagada o pendiente dentro de ventana', () => {
+    const ahora = '2026-11-13T12:00:00.000Z';
+    assert.equal(bloqueoVigente({ estado: ESTADOS.PAGADA, bloqueado_hasta: null }, ahora), true);
+    assert.equal(bloqueoVigente({ estado: ESTADOS.PENDIENTE, bloqueado_hasta: '2026-11-13T12:01:00.000Z' }, ahora), true);
+    assert.equal(bloqueoVigente({ estado: ESTADOS.PENDIENTE, bloqueado_hasta: '2026-11-13T11:59:00.000Z' }, ahora), false);
+    assert.equal(bloqueoVigente({ estado: ESTADOS.EXPIRADA, bloqueado_hasta: '2026-11-13T12:30:00.000Z' }, ahora), false);
+    assert.equal(bloqueoVigente({ estado: ESTADOS.CANCELADA, bloqueado_hasta: null }, ahora), false);
+});
+
+test('constantes del modelo: 30 min / 48 h / seña de 1 noche', () => {
+    assert.equal(MINUTOS_BLOQUEO_PENDIENTE, 30);
+    assert.equal(HORAS_BLOQUEO_PAGO_PENDIENTE, 48);
+    assert.equal(NOCHES_SENA, 1);
+});
+
+test('bloqueoPendiente / bloqueoPagoPendiente suman lo esperado', () => {
+    const ahora = '2026-11-13T12:00:00.000Z';
+    assert.equal(bloqueoPendiente(ahora), '2026-11-13T12:30:00.000Z');
+    assert.equal(bloqueoPagoPendiente(ahora), '2026-11-15T12:00:00.000Z');
+});
+
+// ------------------------------------------------------------
+// Fechas
+// ------------------------------------------------------------
+
+test('sumarUnDia cruza meses y años (sin tocar zonas horarias)', () => {
+    assert.equal(sumarUnDia('2026-12-31'), '2027-01-01');
+    assert.equal(sumarUnDia('2026-02-28'), '2026-03-01', '2026 no es bisiesto');
+    assert.equal(sumarUnDia('2024-02-28'), '2024-02-29', '2024 sí es bisiesto');
+    assert.equal(sumarUnDia('2026-01-01'), '2026-01-02');
+});
+
+test('fechasOcupadas expande rangos y respeta el tope de iteraciones', () => {
+    const ocupadas = [{ checkin: '2026-12-10', checkout: '2026-12-13' }];
+    assert.deepEqual(
+        fechasOcupadas(ocupadas, '2026-12-01', '2026-12-20'),
+        ['2026-12-10', '2026-12-11', '2026-12-12'],
+        'checkout (13) queda fuera',
+    );
+    assert.deepEqual(fechasOcupadas([], '2026-12-01', '2026-12-20'), []);
+    const conTope = fechasOcupadas(
+        [{ checkin: '2026-01-01', checkout: '2026-01-10' }],
+        '2026-01-01', '2030-01-01', 3,
+    );
+    assert.equal(conTope.length, 3, 'el tope corta la expansión');
+});
+
+// ------------------------------------------------------------
+// Tarifas e importes
+// ------------------------------------------------------------
+
+test('resolverTarifa: activa + cubre TODA la estadía', () => {
+    const tarifas = [
+        { id: 't1', activa: 1, fecha_desde: '2026-12-01', fecha_hasta: '2026-12-20', precio_noche: 100, noches_minimas: 2 },
+        { id: 't2', activa: 0, fecha_desde: '2026-12-01', fecha_hasta: '2026-12-31', precio_noche: 50, noches_minimas: 1 },
+    ];
+    assert.equal(resolverTarifa(tarifas, '2026-12-10', '2026-12-15')?.id, 't1');
+    assert.equal(resolverTarifa(tarifas, '2026-12-10', '2026-12-25'), null, 't1 no llega; t2 inactiva no sirve');
+    assert.equal(resolverTarifa(tarifas, '2027-01-01', '2027-01-05'), null, 'fuera de rango');
+    assert.equal(resolverTarifa([], '2026-12-10', '2026-12-15'), null, 'sin tarifas');
+});
+
+test('calcularImporte: total = precio × noches; seña = 1 noche', () => {
+    assert.deepEqual(
+        calcularImporte(1000, 3),
+        { precioNoche: 1000, noches: 3, total: 3000, sena: 1000 },
+    );
+    assert.equal(calcularImporte(800, 1).sena, 800, 'estadía de 1 noche: seña = total');
+    assert.equal(calcularImporte(0, 3), null, 'precio inválido');
+    assert.equal(calcularImporte(1000.5, 3), null, 'precio fraccionario inválido');
+    assert.equal(calcularImporte(1000, 0), null, 'noches inválidas');
+    assert.equal(calcularImporte('1000', 3), null, 'string no vale');
+});
+
+// ------------------------------------------------------------
+// Transiciones de estado
+// ------------------------------------------------------------
+
+test('estadoDesdePagoMP mapea estados de MP (y ignora desconocidos)', () => {
+    assert.equal(estadoDesdePagoMP('approved'), ESTADOS.PAGADA);
+    assert.equal(estadoDesdePagoMP('pending'), ESTADOS.PENDIENTE);
+    assert.equal(estadoDesdePagoMP('in_process'), ESTADOS.PENDIENTE);
+    assert.equal(estadoDesdePagoMP('authorized'), ESTADOS.PENDIENTE);
+    assert.equal(estadoDesdePagoMP('rejected'), ESTADOS.EXPIRADA);
+    assert.equal(estadoDesdePagoMP('cancelled'), ESTADOS.EXPIRADA);
+    assert.equal(estadoDesdePagoMP('expired'), ESTADOS.EXPIRADA);
+    assert.equal(estadoDesdePagoMP('refunded'), ESTADOS.CANCELADA);
+    assert.equal(estadoDesdePagoMP('charged_back'), ESTADOS.CANCELADA);
+    assert.equal(estadoDesdePagoMP('invented_status'), null, 'desconocido = no tocar nada');
+    assert.equal(estadoDesdePagoMP(undefined), null);
+});
+
+// ------------------------------------------------------------
+// Firma de webhooks (MP)
+// ------------------------------------------------------------
+
+test('manifestFirma tiene el formato documentado por MP', () => {
+    assert.equal(
+        manifestFirma({ dataId: '12345', requestId: 'req-abc', ts: '1700000000' }),
+        'id:12345;request-id:req-abc;ts:1700000000;',
+    );
+});
+
+test('parsearFirma extrae ts y v1 del header x-signature', () => {
+    assert.deepEqual(parsearFirma('ts=1700000000,v1=abcdef0123'), { ts: '1700000000', v1: 'abcdef0123' });
+    assert.deepEqual(parsearFirma('v1=ABCDEF, ts=99'), { ts: '99', v1: 'abcdef' }, 'orden libre + minúsculas');
+    assert.equal(parsearFirma('basura'), null);
+    assert.equal(parsearFirma('ts=1'), null, 'falta v1');
+    assert.equal(parsearFirma(null), null);
+});
+
+test('verificarFirmaMP: HMAC-SHA256 cruzado con node:crypto', async () => {
+    const secreto = 'secreto-de-prueba';
+    const dataId = '12345';
+    const requestId = 'req-abc';
+    const ts = '1700000000';
+    const esperado = createHmac('sha256', secreto)
+        .update(manifestFirma({ dataId, requestId, ts }))
+        .digest('hex');
+
+    assert.equal(
+        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${esperado}`, dataId, requestId }),
+        true,
+        'firma válida',
+    );
+    assert.equal(
+        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${'0'.repeat(64)}`, dataId, requestId }),
+        false,
+        'firma alterada',
+    );
+    assert.equal(
+        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${esperado}`, dataId, requestId: 'otro' }),
+        false,
+        'request-id distinto cambia el manifest',
+    );
+    assert.equal(await verificarFirmaMP({ secreto, header: '', dataId, requestId }), false, 'sin header');
+    assert.equal(await verificarFirmaMP({ secreto: '', header: `ts=${ts},v1=${esperado}`, dataId, requestId }), false, 'sin secreto');
+});
+
+// ------------------------------------------------------------
+// Utilidades
+// ------------------------------------------------------------
+
+test('nuevoId genera un UUID v4', () => {
+    const id = nuevoId();
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    assert.notEqual(nuevoId(), id, 'ids distintos');
+});
