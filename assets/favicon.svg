@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Alvear Home">
+  <rect width="512" height="512" rx="88" fill="#161412"/>
+  <g fill="none" stroke="#D4A373" stroke-linecap="round">
+    <path d="M140 400 256 120 372 400" stroke-width="44"/>
+    <path d="M172 322H340" stroke-width="36"/>
+    <path d="M106 400h68M338 400h68" stroke-width="30"/>
+  </g>
+</svg>

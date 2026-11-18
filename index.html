@@ -3,155 +3,537 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
-    <title>Alvear Home Colón | Refugio Privado</title>
-    
-    <link rel="icon" type="image/png" href="assets/(40 x 40).png" sizes="32x32">
-    <link rel="icon" type="image/png" href="assets/(192 x 192 px).png" sizes="192x192">
-    <link rel="apple-touch-icon" href="assets/(180 x 180 px).png">
-    
-    <meta name="theme-color" content="#161412"> 
+    <title>Alvear Home Colón | Refugio Privado entre el río y las termas</title>
+    <meta name="description" content="Refugio privado en Colón, Entre Ríos: a 3 horas de la ciudad, entre el río, las termas y los atardeceres. Reservá tu estadía y bloqueá las fechas al instante.">
+
+    <link rel="canonical" href="https://alvear-home.pages.dev/">
+
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Alvear Home Colón">
+    <meta property="og:locale" content="es_AR">
+    <meta property="og:title" content="Alvear Home Colón | Refugio Privado entre el río y las termas">
+    <meta property="og:description" content="Refugio privado en Colón, Entre Ríos: a 3 horas de la ciudad, entre el río, las termas y los atardeceres. Reservá tu estadía y bloqueá las fechas al instante.">
+    <meta property="og:url" content="https://alvear-home.pages.dev/">
+    <meta property="og:image" content="https://alvear-home.pages.dev/assets/hero-bg.png">
+
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Alvear Home Colón | Refugio Privado entre el río y las termas">
+    <meta name="twitter:description" content="Refugio privado en Colón, Entre Ríos: a 3 horas de la ciudad, entre el río, las termas y los atardeceres. Reservá tu estadía y bloqueá las fechas al instante.">
+    <meta name="twitter:image" content="https://alvear-home.pages.dev/assets/hero-bg.png">
+
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="icon" href="assets/favicon-64.png" sizes="64x64" type="image/png">
+    <link rel="apple-touch-icon" href="assets/favicon-180.png">
+
+    <meta name="theme-color" content="#161412">
 
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/inmersiva.css">
+    <link rel="stylesheet" href="css/experiencia.css">
 </head>
 <body>
 
-    <header class="hero-section">
-        <div class="hero-content">
-            <p class="hero-tagline">TERMAS, NATURALEZA Y DESCONEXIÓN A 3 HORAS DE LA CIUDAD</p>
-            <h1>Tu refugio privado lejos del ruido.</h1>
-            <p class="hero-subtitle">
-                Despertá con el sonido de la naturaleza y desayuná sin mirar el reloj. 
-                Alvear Home es tu espacio exclusivo en Colón para frenar, respirar y 
-                disfrutar de un patio nativo con total privacidad.
-            </p>
-            <a href="#contacto" class="btn-primary" aria-label="Consultar fechas disponibles">
-                Agendar Estadía
-            </a>
+
+
+
+
+
+
+    <nav class="nav-barra" id="nav-principal" aria-label="Navegación principal">
+        <a href="#inicio" class="nav-marca">Alvear<span>Home</span></a>
+        <div class="nav-derecha">
+            <div class="nav-links" id="nav-links">
+                <a href="#refugio">El refugio</a>
+                <a href="#entorno">El entorno</a>
+                <a href="#galeria">Galería</a>
+                <a href="#faq">Preguntas</a>
+                <a href="#contacto" class="nav-cta">Reservar</a>
+            </div>
+            <button type="button" class="nav-toggle" id="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menú">
+                <span></span><span></span>
+            </button>
         </div>
+    </nav>
+
+
+
+
+    <header class="hero-section" id="inicio">
+        <div class="hero-contenido">
+            <p class="hero-tagline">Colón, Entre Ríos · A 3 horas de la ciudad</p>
+            <h1 id="hero-titulo">Tu refugio privado lejos del ruido.</h1>
+            <p class="hero-subtitle">
+                El río se queda quieto, el patio guarda el silencio y la mañana entra
+                despacio por la ventana. Prendé la parrilla, dejá el celular en otra
+                habitación y volvé a escuchar lo importante: nada.
+            </p>
+            <div class="hero-acciones">
+                <a href="#contacto" class="btn-primary">Agendar Estadía</a>
+                <a href="#refugio" class="btn-fantasma">Ver el refugio</a>
+            </div>
+        </div>
+        <div class="hero-scroll" aria-hidden="true"><span></span></div>
     </header>
 
-    <main class="method-container">
-        <h2 class="method-title">Viví la experiencia Alvear</h2>
-        
-        <div class="grid-spaces">
-            
-            <section class="space-card" data-images='["assets/dormitorio.png", "assets/cuarto.png", "assets/pasillo.png"]'>
-                <img src="assets/dormitorio.png" alt="Habitación principal" class="card-img">
-                <div class="card-text">
-                    <h3>Descanso Profundo</h3>
-                    <p>Habitación principal con vistas al patio, techos rústicos de madera y el confort absoluto para resetear tu energía.</p>
-                </div>
-            </section>
 
-            <section class="space-card" data-images='["assets/patio.png", "assets/patio1.png", "assets/Patio-lado.png", "assets/Patio-lado (1).png"]'>
-                <img src="assets/patio.png" alt="Patio privado y parrilla" class="card-img">
-                <div class="card-text">
-                    <h3>Tardes de Asado y Sol</h3>
-                    <p>Tu santuario al aire libre. Disfrutá de tu propia parrilla y un espacio verde para desconectar en total intimidad.</p>
-                </div>
-            </section>
+    <div class="banda-datos" aria-label="Características principales">
+        <div class="dato"><strong>2</strong><span>huéspedes en total privacidad</span></div>
+        <div class="dato"><strong>100%</strong><span>acceso independiente</span></div>
+        <div class="dato"><strong>Parrilla</strong><span>y patio propio</span></div>
+        <div class="dato"><strong>Cocina</strong><span>totalmente equipada</span></div>
+    </div>
 
-            <section class="space-card" data-images='["assets/cocina (1).png", "assets/cocina (2).png", "assets/cocina (3).png", "assets/cocina (4).png", "assets/cocina 5.png"]'>
-                <img src="assets/cocina (1).png" alt="Cocina totalmente equipada" class="card-img">
-                <div class="card-text">
-                    <h3>Autonomía Total</h3>
-                    <p>Cocina funcional y completamente equipada. Prepará tus comidas a tu ritmo, sin depender de horarios.</p>
-                </div>
-            </section>
+    <main>
 
-            <section class="space-card" data-images='["assets/banio.png"]'>
-                <img src="assets/banio.png" alt="Baño moderno" class="card-img">
-                <div class="card-text">
-                    <h3>Detalles que Importan</h3>
-                    <p>Un espacio moderno, pulcro y diseñado al detalle para garantizar tu confort durante toda la estadía.</p>
-                </div>
-            </section>
 
-            <section class="space-card" data-images='["assets/frente.png", "assets/patio-entrada.png"]'>
-                <img src="assets/frente.png" alt="Fachada Alvear Home" class="card-img">
-                <div class="card-text">
-                    <h3>Tu Refugio Privado</h3>
-                    <p>Acceso exclusivo e independiente. Una estructura sólida y segura que resguarda tu paz desde el primer momento.</p>
-                </div>
-            </section>
 
-            <section class="space-card" data-images='["assets/hero-bg.png"]'>
-                <img src="assets/hero-bg.png" alt="Interiores Alvear Home" class="card-img">
-                <div class="card-text">
-                    <h3>Calidez en cada rincón</h3>
-                    <p>Conexiones interiores que mantienen la estética rústica y elegante, haciendo que te sientas como en casa.</p>
+
+
+        <section class="bienvenida">
+            <div class="bienvenida-media">
+                <div class="media-principal">
+                    <img src="assets/frente.png" alt="Fachada de Alvear Home" loading="lazy">
                 </div>
-            </section>
-            
-        </div>
+                <div class="media-secundaria">
+                    <img src="assets/atardecer-2.jpg" alt="Atardecer sobre el río desde Colón" loading="lazy">
+                </div>
+                <span class="media-sello" aria-hidden="true">Colón · Entre Ríos</span>
+            </div>
+            <div class="bienvenida-texto">
+                <p class="seccion-eyebrow align-izq">Bienvenida</p>
+                <h2 class="seccion-titulo align-izq">Un refugio con nombre propio</h2>
+                <p class="bienvenida-parrafo">
+                    Alvear Home nació para una sola cosa: que dos personas apaguen el ruido.
+                    Madera, silencio y luz entrando despacio. Afuera el río está a minutos;
+                    adentro no hay recepción, ni horarios, ni gente cruzándose.
+                </p>
+                <p class="bienvenida-parrafo">
+                    Llegás, dejás las llaves y la casa es tuya. Lo demás — el asado, la siesta,
+                    la vuelta al río — lo vas decidiendo vos.
+                </p>
+                <ul class="bienvenida-checks">
+                    <li>Acceso 100% independiente</li>
+                    <li>Parrilla y patio propio</li>
+                    <li>Cocina totalmente equipada</li>
+                    <li>A 3 horas de la ciudad</li>
+                </ul>
+                <a href="#refugio" class="btn-fantasma">Conocer la casa</a>
+            </div>
+        </section>
+
+
+
+
+        <section id="refugio" class="method-container">
+            <p class="seccion-eyebrow">El refugio</p>
+            <h2 class="method-title">Viví la experiencia Alvear</h2>
+
+            <div class="grid-spaces">
+
+                <section class="space-card" data-images='["assets/dormitorio.png", "assets/cuarto.png", "assets/pasillo.png"]'>
+                    <img src="assets/dormitorio.png" alt="Habitación principal" class="card-img">
+                    <div class="card-text">
+                        <h3>Descanso Profundo</h3>
+                        <p>Techos rústicos de madera, luz entrando despacio y el patio asomando por la ventana. Acá se duerme de verdad.</p>
+                    </div>
+                </section>
+
+                <section class="space-card" data-images='["assets/patio.png", "assets/patio1.png", "assets/Patio-lado.png", "assets/Patio-lado (1).png"]'>
+                    <img src="assets/patio.png" alt="Patio privado y parrilla" class="card-img">
+                    <div class="card-text">
+                        <h3>Tardes de Asado y Sol</h3>
+                        <p>El sol baja, la parrilla prende y el patio se convierte en tu sala al aire libre. Sin vecinos mirando.</p>
+                    </div>
+                </section>
+
+                <section class="space-card" data-images='["assets/cocina (1).png", "assets/cocina (2).png", "assets/cocina (3).png", "assets/cocina (4).png", "assets/cocina 5.png"]'>
+                    <img src="assets/cocina (1).png" alt="Cocina totalmente equipada" class="card-img">
+                    <div class="card-text">
+                        <h3>Autonomía Total</h3>
+                        <p>Cocina equipada, sin horarios ni guardias: preparás lo que se te antoja, cuando se te antoja.</p>
+                    </div>
+                </section>
+
+                <section class="space-card" data-images='["assets/banio.png"]'>
+                    <img src="assets/banio.png" alt="Baño moderno" class="card-img">
+                    <div class="card-text">
+                        <h3>Detalles que Importan</h3>
+                        <p>Baño moderno, todo pulcro y pensado para que no tengas que pensar en nada durante la estadía.</p>
+                    </div>
+                </section>
+
+                <section class="space-card" data-images='["assets/frente.png", "assets/patio-entrada.png"]'>
+                    <img src="assets/frente.png" alt="Fachada Alvear Home" class="card-img">
+                    <div class="card-text">
+                        <h3>Tu Refugio Privado</h3>
+                        <p>Acceso independiente: entrás y salís a tu ritmo, sin cruces ni esperas. Tu espacio, desde el primer minuto.</p>
+                    </div>
+                </section>
+
+                <section class="space-card" data-images='["assets/hero-bg.png"]'>
+                    <img src="assets/hero-bg.png" alt="Interiores Alvear Home" class="card-img">
+                    <div class="card-text">
+                        <h3>Calidez en cada rincón</h3>
+                        <p>Madera, texturas cálidas y esa luz que hace que todo parezca más lento. Como en casa, pero sin obligaciones.</p>
+                    </div>
+                </section>
+
+            </div>
+        </section>
+
+
+
+
+        <section class="comodidades" aria-label="Comodidades del refugio">
+            <ul class="comodidades-grid">
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c.6 3.2 2.6 4.7 4.1 6.7A6.6 6.6 0 0 1 12 22a6.6 6.6 0 0 1-4.1-11.6c.8.9 1.6 1.6 2.6 2.1-.6-3.2.4-6.4 1.5-8.5z"/></svg>
+                    <span>Parrilla propia</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v6a2 2 0 0 0 2 2v10M6 3v4M10 3v4M17 3c-1.6 1.2-2.4 3.4-2.4 5.6 0 2 .9 3.4 2.4 3.4V21"/></svg>
+                    <span>Cocina equipada</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7.5" cy="15.5" r="4.5"/><path d="M10.7 12.3 20 3m-3.2 3.2 2.4 2.4M14.4 8.8l2.4 2.4"/></svg>
+                    <span>Acceso independiente</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10zM2 21c0-3 1.9-5.4 5.1-6C9.5 14.5 12 13 13 12"/></svg>
+                    <span>Patio privado</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+                    <span>Pensado para 2</span>
+                </li>
+                <li>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+                    <span>A 3 horas de la ciudad</span>
+                </li>
+            </ul>
+        </section>
+
+
+
+
+
+
+        <section id="entorno" class="entorno">
+            <p class="seccion-eyebrow">El entorno</p>
+            <h2 class="seccion-titulo">El río, las termas y un cielo que se prende fuego</h2>
+            <p class="seccion-intro">
+                Alvear Home no es solo la casa: es el lugar donde estás. Colón te recibe
+                con agua dulce al lado, termas para soltar el cuerpo y un horizonte que
+                se abre hasta la otra orilla.
+            </p>
+
+            <div class="entorno-grid">
+                <article class="entorno-card" data-images='["assets/rio-playa.jpg", "assets/rio-playa-2.jpg"]'>
+                    <div class="foto-slot foto-rio">
+                        <img src="assets/rio-playa.jpg" alt="La orilla del río a minutos del refugio" class="card-img foto-img" loading="lazy">
+                    </div>
+                    <div class="entorno-texto">
+                        <h3>El Río</h3>
+                        <p>A pocos minutos, el agua se abre hasta el horizonte. Caminar la orilla al atardecer es la medicina más barata que existe.</p>
+                    </div>
+                </article>
+
+                <article class="entorno-card" data-images='["assets/termas-1.jpg", "assets/termas-2.jpg", "assets/termas-3.jpg"]'>
+                    <div class="foto-slot foto-termas">
+                        <img src="assets/termas-1.jpg" alt="Termas de la zona de Colón" class="card-img foto-img" loading="lazy">
+                    </div>
+                    <div class="entorno-texto">
+                        <h3>Las Termas</h3>
+                        <p>Agua caliente al aire libre para soltar el cuerpo después del asado. Termas, naturaleza y desconexión — el combo de Colón.</p>
+                    </div>
+                </article>
+
+                <article class="entorno-card" data-images='["assets/islas.jpg"]'>
+                    <div class="foto-slot foto-islas">
+                        <img src="assets/islas.jpg" alt="Vista hacia las islas y la otra orilla" class="card-img foto-img" loading="lazy">
+                    </div>
+                    <div class="entorno-texto">
+                        <h3>Las Islas</h3>
+                        <p>Desde la costa, el mirador se abre hacia las islas uruguayas y la otra orilla. Un horizonte que no cabe en ninguna pantalla.</p>
+                    </div>
+                </article>
+            </div>
+
+
+            <div class="banda-atardecer" data-foto="assets/atardecer.jpg">
+                <div class="banda-overlay">
+                    <p class="banda-frase">“Acá el atardecer no se mira: se vive.”</p>
+                    <p class="banda-nota">Colón, Entre Ríos</p>
+                </div>
+            </div>
+        </section>
+
+
+
+
+        <section class="experiencia">
+            <p class="seccion-eyebrow">La experiencia</p>
+            <h2 class="seccion-titulo">Así se vive una estadía</h2>
+            <div class="pasos">
+                <div class="paso">
+                    <span class="paso-numero">01</span>
+                    <h3>Llegás</h3>
+                    <p>Dejás las llaves, apagás el ruido y la casa es solo tuya. Acceso independiente, a tu ritmo.</p>
+                </div>
+                <div class="paso">
+                    <span class="paso-numero">02</span>
+                    <h3>Te instalás</h3>
+                    <p>Cocina equipada, parrilla prendida, patio en silencio. El resto del mundo puede esperar.</p>
+                </div>
+                <div class="paso">
+                    <span class="paso-numero">03</span>
+                    <h3>Te vas distinto</h3>
+                    <p>Dormiste de verdad, respiraste aire distinto y volvés con las baterías cargadas.</p>
+                </div>
+            </div>
+        </section>
+
+
+
+
+        <section class="llegada">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <div class="llegada-texto">
+                <h2>Cómo llegar</h2>
+                <p>Colón, Entre Ríos — a 3 horas de la ciudad. Al confirmar tu reserva recibís el mapa, las instrucciones de ingreso y el contacto directo.</p>
+            </div>
+            <a href="#contacto" class="btn-fantasma">Agendar Estadía</a>
+        </section>
+
+
+
+
+        <section id="galeria" class="galeria-seccion">
+            <p class="seccion-eyebrow">Galería</p>
+            <h2 class="seccion-titulo">Un recorrido por la casa</h2>
+            <div class="tira-galeria" id="tira-galeria">
+                <div class="tira-pista">
+
+                    <div class="galeria-item" data-images='["assets/dormitorio.png", "assets/cuarto.png", "assets/pasillo.png"]'><img src="assets/dormitorio.png" alt="Dormitorio principal" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/patio.png", "assets/patio1.png", "assets/Patio-lado.png"]'><img src="assets/patio.png" alt="Patio con parrilla" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/cocina (1).png", "assets/cocina (2).png", "assets/cocina (3).png"]'><img src="assets/cocina (1).png" alt="Cocina equipada" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/frente.png", "assets/patio-entrada.png"]'><img src="assets/frente.png" alt="Fachada del refugio" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/banio.png"]'><img src="assets/banio.png" alt="Baño moderno" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/hero-bg.png", "assets/pasillo.png"]'><img src="assets/hero-bg.png" alt="Interiores cálidos" class="card-img"></div>
+
+                    <div class="galeria-item" data-images='["assets/dormitorio.png", "assets/cuarto.png", "assets/pasillo.png"]' aria-hidden="true"><img src="assets/dormitorio.png" alt="" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/patio.png", "assets/patio1.png", "assets/Patio-lado.png"]' aria-hidden="true"><img src="assets/patio.png" alt="" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/cocina (1).png", "assets/cocina (2).png", "assets/cocina (3).png"]' aria-hidden="true"><img src="assets/cocina (1).png" alt="" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/frente.png", "assets/patio-entrada.png"]' aria-hidden="true"><img src="assets/frente.png" alt="" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/banio.png"]' aria-hidden="true"><img src="assets/banio.png" alt="" class="card-img"></div>
+                    <div class="galeria-item" data-images='["assets/hero-bg.png", "assets/pasillo.png"]' aria-hidden="true"><img src="assets/hero-bg.png" alt="" class="card-img"></div>
+                </div>
+            </div>
+            <p class="galeria-ayuda">Tocá cualquier foto para verla en pantalla completa</p>
+        </section>
+
+
+
+
+        <section id="faq" class="tabs-seccion">
+            <p class="seccion-eyebrow">Antes de reservar</p>
+            <h2 class="seccion-titulo">Todo lo que necesitás saber</h2>
+
+            <div class="tabs" role="tablist" aria-label="Información de la estadía">
+                <button type="button" class="tab" role="tab" id="tab-faq" aria-selected="true" aria-controls="panel-faq">Preguntas frecuentes</button>
+                <button type="button" class="tab" role="tab" id="tab-politicas" aria-selected="false" aria-controls="panel-politicas" tabindex="-1">Políticas</button>
+                <button type="button" class="tab" role="tab" id="tab-consultas" aria-selected="false" aria-controls="panel-consultas" tabindex="-1">Otras consultas</button>
+            </div>
+
+            <div class="tab-panel" role="tabpanel" id="panel-faq" aria-labelledby="tab-faq">
+                <details class="faq-item" open>
+                    <summary>¿Cómo confirmo mi reserva?</summary>
+                    <p>Elegís las fechas, abonás con Mercado Pago y la reserva queda confirmada al instante: las fechas se bloquean para que nadie más las elija y recibís todo por correo.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Cuántas personas pueden hospedarse?</summary>
+                    <p>El refugio está pensado para 2 personas, en total privacidad. Si son más, escribinos: evaluamos cada caso.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Qué incluye la casa?</summary>
+                    <p>Patio con parrilla propia, cocina totalmente equipada, baño moderno y acceso independiente. Todo listo para llegar y no pensar en nada.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Cómo llego y cómo hago el check-in?</summary>
+                    <p>Estamos en Colón, Entre Ríos, a 3 horas de la ciudad. Al confirmar la reserva te enviamos las instrucciones exactas, el mapa y todo lo necesario para llegar.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>¿Qué pasa si necesito cancelar o cambiar las fechas?</summary>
+                    <p>Hasta 30 días antes del ingreso te devolvemos el 100% de la seña; entre 30 y 7 días, el 50%; con menos de 7 días, la seña no se devuelve (podemos reprogramar según disponibilidad). Escribinos con antelación y lo resolvemos sin sorpresas.</p>
+                </details>
+            </div>
+
+            <div class="tab-panel oculto" role="tabpanel" id="panel-politicas" aria-labelledby="tab-politicas" hidden>
+                <ul class="politicas-lista">
+                    <li><strong>Reserva:</strong> enviar el formulario es una solicitud; la reserva queda confirmada cuando se acredita el pago.</li>
+                    <li><strong>Bloqueo de fechas:</strong> al pagar, tus fechas quedan bloqueadas al instante para otras personas.</li>
+                    <li><strong>Condiciones:</strong> horarios de ingreso y egreso, política de cancelación y valores se te informan antes de pagar y en el correo de confirmación.</li>
+                    <li><strong>Datos:</strong> usamos tus datos solo para gestionar tu estadía, según nuestra <a href="privacidad.html">Política de Privacidad</a>.</li>
+                    <li><strong>Letra chica completa:</strong> <a href="terminos.html">Términos y Condiciones</a>.</li>
+                </ul>
+            </div>
+
+            <div class="tab-panel oculto" role="tabpanel" id="panel-consultas" aria-labelledby="tab-consultas" hidden>
+                <div class="consultas-caja">
+                    <p>¿Te quedó alguna duda? Respondemos en menos de 24 horas, sin compromiso.</p>
+                    <div class="consultas-acciones">
+                        <a class="btn-primary" href="https://wa.me/5491126311635?text=%C2%A1Hola!%20Tengo%20una%20consulta%20sobre%20Alvear%20Home." target="_blank" rel="noopener noreferrer">Escribir por WhatsApp</a>
+                        <a class="btn-fantasma" href="mailto:alvearhomecolon@gmail.com">alvearhomecolon@gmail.com</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+
+
+
+        <section class="resena" aria-label="Reseña de una huésped">
+            <div class="resena-tarjeta">
+                <span class="resena-comillas" aria-hidden="true">“</span>
+                <blockquote class="resena-texto">
+                    Hermoso y tranquilo lugar. Ideal para descansar unos días y escapar
+                    de la ciudad. Vanesa una gran anfitriona, estuvo atenta en todo
+                    momento. 100% recomendable. Muchas gracias por todo.
+                </blockquote>
+                <div class="resena-pie">
+                    <span class="resena-estrellas" aria-label="5 de 5 estrellas">★★★★★</span>
+                    <p class="resena-autor">Romina <span>· Abril 2026 · 3 noches · Reseña verificada de Airbnb</span></p>
+                </div>
+            </div>
+        </section>
+
+
+
+
+
+        <section id="contacto" class="footer-section">
+            <div class="footer-content">
+                <p class="seccion-eyebrow">Reservá</p>
+                <h2>Asegurá tu descanso</h2>
+                <p class="footer-subtitle">Elegí tus fechas, verificá la disponibilidad y congelá tu estadía abonando la seña (30% del total; 50% en temporada alta y fechas especiales). El saldo se paga al check-in.</p>
+
+
+                <div id="aviso-pago" class="aviso-pago oculto" role="status" aria-live="polite"></div>
+
+                <form id="form-reserva-inteligente" class="booking-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="checkin">Fecha de Ingreso</label>
+                            <input type="date" id="checkin" name="checkin" required aria-required="true">
+                        </div>
+                        <div class="form-group">
+                            <label for="checkout">Fecha de Egreso</label>
+                            <input type="date" id="checkout" name="checkout" required aria-required="true">
+                        </div>
+                    </div>
+
+
+                    <div id="error-fechas" class="mensaje-error oculto" role="alert" aria-live="polite"></div>
+
+
+                    <div id="contador-noches" class="contador-noches oculto" role="status"></div>
+
+                    <div id="seccion-presupuesto" class="oculto">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="nombre">Nombre completo:</label>
+                                <input type="text" id="nombre" name="nombre" placeholder="Ej. Vanesa" autocomplete="name"
+                                       pattern="[A-Za-zÁÉÍÓÚáéíóúñÑüÜ .'\-]{2,50}" maxlength="50"
+                                       title="Solo letras: de 2 a 50 caracteres" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="correo">Tu Correo Electrónico</label>
+                                <input type="email" id="correo" name="correo" placeholder="ejemplo@correo.com" autocomplete="email"
+                                       maxlength="254" spellcheck="false" autocapitalize="off" required>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="telefono">Teléfono (opcional, para contacto directo)</label>
+                                <input type="tel" id="telefono" name="telefono" placeholder="+54 9 11 2631-1635" maxlength="30">
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="personas">Cantidad de Personas</label>
+                                <input type="number" id="personas" name="personas" min="1" max="10" step="1"
+                                       inputmode="numeric" pattern="[1-9]|10"
+                                       title="Solo números: de 1 a 10" placeholder="Ej: 2" required>
+                            </div>
+                        </div>
+
+                        <div id="mensaje-exclusividad" class="mensaje-alerta oculto">
+                            🌿 Nuestro refugio está diseñado exclusivamente para 2 personas. Sujetaremos tu solicitud a evaluación de disponibilidad para grupos grandes.
+                        </div>
+                    </div>
+
+
+                    <div class="campo-trampa" aria-hidden="true">
+                        <label for="empresa">Empresa</label>
+                        <input type="text" id="empresa" name="empresa" tabindex="-1" autocomplete="off">
+                    </div>
+
+                    <div id="mensaje-exito" class="mensaje-exito oculto">
+                        Tu solicitud fue enviada. La estamos procesando y a la brevedad te responderemos.
+                    </div>
+
+
+                    <div id="error-formulario" class="mensaje-error oculto" role="alert" aria-live="polite"></div>
+
+                    <div class="consentimiento">
+                        <input type="checkbox" id="consent-datos" name="consent" required>
+                        <label for="consent-datos">
+                            Acepto que Alvear Home guarde mis datos para responder mi consulta,
+                            según la <a href="privacidad.html">Política de Privacidad</a>.
+                        </label>
+                    </div>
+
+                    <button type="button" id="btn-abrir-presupuesto" class="btn-submit">
+                        Ver Disponibilidad
+                    </button>
+
+                    <button type="submit" id="btn-enviar-presupuesto" class="btn-submit btn-paso2 oculto">
+                        Continuar al Pago
+                    </button>
+                </form>
+
+                <p class="direct-phone footer-credito">
+                    Ecosistema digital por <a href="https://intiai.pages.dev/" target="_blank" rel="noopener noreferrer" class="link-destaque">INTI AI</a>
+                    · <a href="terminos.html" class="link-destaque">Términos</a>
+                </p>
+            </div>
+        </section>
+
     </main>
 
-    <footer id="contacto" class="footer-section">
-        <div class="footer-content">
-            <h2>Asegurá tu descanso</h2>
-            <p class="footer-subtitle">Seleccioná tus fechas y solicitá tu propuesta a medida. Podrás congelar tu estadía y bloquear el calendario abonando únicamente el valor de una noche.</p>
-            
-            <form id="form-reserva-inteligente" class="booking-form">
-                <div class="form-row">
-                    <div class="form-group">
-                        <label for="checkin">Fecha de Ingreso</label>
-                        <input type="date" id="checkin" required aria-required="true">
-                    </div>
-                    <div class="form-group">
-                        <label for="checkout">Fecha de Egreso</label>
-                        <input type="date" id="checkout" required aria-required="true">
-                    </div>
-                </div>
 
-                <div id="seccion-presupuesto" class="oculto">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="nombre">Nombre completo:</label>
-                            <input type="text" id="nombre" name="nombre" placeholder="Ej. Vanesa" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="correo">Tu Correo Electrónico</label>
-                            <input type="email" id="correo" name="correo" placeholder="ejemplo@correo.com" required>
-                        </div>
-                    </div>
-                    
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="personas">Cantidad de Personas</label>
-                            <input type="number" id="personas" min="1" max="10" placeholder="Ej: 2" required>
-                        </div>
-                    </div>
-                    
-                    <div id="mensaje-exclusividad" class="mensaje-alerta oculto">
-                        🌿 Nuestro refugio está diseñado exclusivamente para 2 personas. Sujetaremos tu solicitud a evaluación de disponibilidad para grupos grandes.
-                    </div>
-                </div>
 
-                <div id="mensaje-exito" class="mensaje-exito oculto">
-                    Tu solicitud fue enviada. La estamos procesando y a la brevedad te responderemos.
-                </div>
 
-                <button type="button" id="btn-abrir-presupuesto" class="btn-submit">
-                    Solicitar Presupuesto
-                </button>
-
-                <button type="submit" id="btn-enviar-presupuesto" class="btn-submit oculto" style="margin-top: 15px;">
-                    Enviar Solicitud
-                </button>
-            </form>
-
-            <p class="direct-phone" style="font-size: 0.8rem; opacity: 0.8;">
-                Ecosistema digital por <a href="https://inti-ai-zeta.vercel.app/" target="_blank" rel="noopener noreferrer" style="color: var(--color-destaque); text-decoration: none; font-weight: bold; letter-spacing: 0.5px;">INTI AI</a>
-            </p>
-        </div>
+    <footer class="pie-final">
+        <p class="pie-wordmark">Alvear<span>Home</span></p>
+        <p class="pie-datos">Colón, Entre Ríos, Argentina · Refugio privado para 2 personas</p>
+        <p class="pie-legales">
+            <a href="privacidad.html">Política de Privacidad</a> ·
+            <a href="terminos.html">Términos y Condiciones</a>
+        </p>
+        <p class="pie-credito">Hecho en Argentina por <a href="https://intiai.pages.dev/" target="_blank" rel="noopener noreferrer" class="link-destaque">INTI AI</a></p>
     </footer>
 
     <a href="https://wa.me/5491126311635?text=%C2%A1Hola!%20Estoy%20viendo%20la%20web%20y%20me%20gustar%C3%ADa%20hablar%20con%20alguien%20del%20equipo%20para%20que%20me%20asesore%20con%20mi%20estad%C3%ADa." class="whatsapp-float" target="_blank" rel="noopener noreferrer" aria-label="Contactar por WhatsApp">
         <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" fill="currentColor" viewBox="0 0 16 16">
-            <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z"/>
+            <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.729.729 0 0 0-.529.247c-.182.198-.691.677-.691 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.861.114-.943-.049-.084-.182-.133-.38-.232z"/>
         </svg>
     </a>
 
     <script src="js/script.js"></script>
+    <script src="js/inmersiva.js" defer></script>
+    <script src="js/experiencia.js" defer></script>
 </body>
 </html>
