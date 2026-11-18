@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración — Alvear Home</title>
+    <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+    <div class="barra">
+        <h1>Alvear Home — Panel</h1>
+        <a href="/">Volver al sitio</a>
+        <span class="sesion">Sesión de administrador</span>
+    </div>
+
+    <div class="contenedor">
+        <div id="aviso" class="aviso oculto"></div>
+
+        <noscript>
+            <div class="aviso err">Este panel necesita JavaScript habilitado para funcionar.</div>
+        </noscript>
+
+        <section id="acceso" class="acceso oculto">
+            <h2>Iniciar sesión</h2>
+            <p class="acceso-ayuda">
+                Ingresá la clave de administrador para ver las reservas y las tarifas.
+                Si el sitio está protegido por sesión automática, la validación ocurre al entrar
+                y no hace falta escribir nada.
+            </p>
+            <form id="acceso-form" class="acceso-fila" autocomplete="off">
+                <input type="password" id="acceso-clave" name="clave" placeholder="Clave de acceso" aria-label="Clave de acceso" required>
+                <button class="btn" type="submit" id="acceso-enviar">Entrar</button>
+            </form>
+        </section>
+
+        <div id="panel" class="oculto">
+            <div class="tarjetas">
+                <div class="tarjeta"><div class="num" id="t-total">-</div><div class="lbl">Reservas totales</div></div>
+                <div class="tarjeta"><div class="num pagada" id="t-pagada">-</div><div class="lbl">Pagadas</div></div>
+                <div class="tarjeta"><div class="num pendiente" id="t-pendiente">-</div><div class="lbl">Pendientes de pago</div></div>
+                <div class="tarjeta"><div class="num" id="t-senas">-</div><div class="lbl">Señas cobradas (ARS)</div></div>
+            </div>
+
+            <div class="seccion">
+                <div class="filtro">
+                    <label for="filtro-estado">Estado</label>
+                    <select id="filtro-estado">
+                        <option value="">Todos</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="pagada">Pagada</option>
+                        <option value="expirada">Expirada</option>
+                        <option value="cancelada">Cancelada</option>
+                    </select>
+                    <label for="filtro-desde">Desde</label><input type="date" id="filtro-desde">
+                    <label for="filtro-hasta">Hasta</label><input type="date" id="filtro-hasta">
+                    <button class="btn" type="button" id="btn-refrescar">Refrescar</button>
+                </div>
+                <h2>Reservas</h2>
+                <table id="tabla-reservas">
+                    <thead>
+                        <tr>
+                            <th scope="col">Reserva</th><th scope="col">Huésped</th><th scope="col">Correo</th><th scope="col">Tel.</th>
+                            <th scope="col">Ingreso</th><th scope="col">Egreso</th><th scope="col">Noches</th><th scope="col">Personas</th>
+                            <th scope="col">Total</th><th scope="col">Seña</th><th scope="col">Estado</th><th scope="col">Pago MP</th><th scope="col">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpo-reservas"></tbody>
+                </table>
+            </div>
+
+            <div class="seccion">
+                <div class="form-fila">
+                    <input id="tf-id" placeholder="Id (ej. baja-2026)">
+                    <input id="tf-desde" type="date" placeholder="Desde">
+                    <input id="tf-hasta" type="date" placeholder="Hasta">
+                    <input id="tf-precio" type="number" placeholder="Precio / noche">
+                    <input id="tf-min" type="number" placeholder="Mín. noches" value="2">
+                    <input id="tf-pct" type="number" placeholder="Seña %" value="30">
+                    <select id="tf-activa"><option value="1">Activa</option><option value="0">Inactiva</option></select>
+                    <button class="btn" type="button" id="btn-guardar-tarifa">Guardar tarifa</button>
+                </div>
+                <h2>Tarifas</h2>
+                <table id="tabla-tarifas">
+                    <thead>
+                        <tr><th scope="col">Id</th><th scope="col">Desde</th><th scope="col">Hasta</th><th scope="col">Precio/noche</th><th scope="col">Mín. noches</th><th scope="col">Seña %</th><th scope="col">Activa</th><th scope="col">Acciones</th></tr>
+                    </thead>
+                    <tbody id="cuerpo-tarifas"></tbody>
+                </table>
+            </div>
+
+            <div class="seccion">
+                <div class="form-fila">
+                    <input id="bl-id" placeholder="Id (ej. mantenimiento-2026)">
+                    <input id="bl-desde" type="date" placeholder="Desde">
+                    <input id="bl-hasta" type="date" placeholder="Hasta">
+                    <input id="bl-motivo" placeholder="Motivo">
+                    <button class="btn" type="button" id="btn-guardar-bloqueo">Bloquear fechas</button>
+                </div>
+                <h2>Bloqueos de fechas</h2>
+                <table id="tabla-bloqueos">
+                    <thead>
+                        <tr><th scope="col">Id</th><th scope="col">Desde</th><th scope="col">Hasta</th><th scope="col">Motivo</th><th scope="col">Acciones</th></tr>
+                    </thead>
+                    <tbody id="cuerpo-bloqueos"></tbody>
+                </table>
+            </div>
+
+            <p class="pied">Los datos viven en la base de reservas. El panel requiere sesión de administrador.</p>
+        </div>
+    </div>
+
+    <script src="js/admin.js" defer></script>
+</body>
+</html>

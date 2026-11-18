@@ -1,0 +1,206 @@
+/* Panel de administración — Alvear Home
+   Stylesheet externo: el CSP del sitio exige 'self' para styles,
+   por lo que no puede haber <style> ni atributos style="" inline. */
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #f5f5f0;
+    color: #222;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+.oculto { display: none !important; }
+
+/* ---------- barra superior ---------- */
+.barra {
+    background: #1f2a33;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 24px;
+}
+
+.barra h1 { margin: 0; font-size: 1rem; letter-spacing: 0.05em; }
+
+.barra a {
+    color: #ffd166;
+    font-size: 0.85rem;
+    text-decoration: none;
+}
+
+.barra a:hover { text-decoration: underline; }
+
+.sesion {
+    margin-left: auto;
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+/* ---------- contenedor ---------- */
+.contenedor {
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+.aviso {
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+}
+
+.aviso.ok {
+    background: #e7f4ea;
+    border: 1px solid #a5d6a7;
+    color: #1b5e20;
+}
+
+.aviso.err {
+    background: #fdecea;
+    border: 1px solid #ef9a9a;
+    color: #b3261e;
+}
+
+/* ---------- acceso ---------- */
+.acceso {
+    max-width: 460px;
+    margin: 48px auto;
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 24px;
+}
+
+.acceso h2 { margin: 0 0 8px 0; font-size: 1rem; }
+
+.acceso-ayuda {
+    margin: 0 0 18px 0;
+    color: #555;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.acceso-fila {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    align-items: end;
+}
+
+.acceso-fila input { width: 100%; }
+
+/* ---------- tarjetas ---------- */
+.tarjetas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.tarjeta {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 14px 16px;
+}
+
+.tarjeta .num { font-size: 1.6rem; font-weight: 700; color: #1f2a33; }
+.tarjeta .lbl { font-size: 0.8rem; color: #666; margin-top: 4px; }
+
+/* ---------- secciones y tablas ---------- */
+.seccion {
+    background: #fff;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 20px;
+}
+
+.seccion h2 { margin: 0 0 12px 0; font-size: 1rem; color: #1f2a33; }
+
+table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+
+th, td {
+    padding: 8px 10px;
+    text-align: left;
+    border-bottom: 1px solid #eee;
+}
+
+th {
+    background: #f4f4f0;
+    color: #1f2a33;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+tr:hover { background: #faf9f5; }
+
+.cel-estado { font-weight: 600; }
+.pagada { color: #1b5e20; }
+.pendiente { color: #b26a00; }
+.expirada, .cancelada { color: #8a2b2b; }
+
+/* ---------- botones y formularios ---------- */
+.btn {
+    border: none;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    background: #1f2a33;
+    color: #fff;
+}
+
+.btn:hover { background: #33414d; }
+.btn.sm { padding: 4px 8px; font-size: 0.75rem; }
+.btn.pagar { background: #1b5e20; }
+.btn.pagar:hover { background: #2e7d32; }
+.btn.cancelar, .btn.eliminar { background: #8a2b2b; }
+.btn.cancelar:hover, .btn.eliminar:hover { background: #b3261e; }
+
+.form-fila {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    align-items: end;
+    margin-bottom: 10px;
+}
+
+input {
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    width: 100%;
+}
+
+input:focus { outline: 2px solid #1f2a33; }
+
+select {
+    padding: 8px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 0.85rem;
+    background: #fff;
+}
+
+.filtro {
+    display: flex;
+    gap: 8px;
+    align-items: end;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+
+.pied {
+    color: #666;
+    font-size: 0.75rem;
+    border-top: 1px solid #ddd;
+    margin-top: 12px;
+    padding-top: 12px;
+}
