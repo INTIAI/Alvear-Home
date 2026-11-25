@@ -20,8 +20,9 @@ pages_build_output_dir = "dist"
 # MP_ACCESS_TOKEN
 # MP_WEBHOOK_SECRET
 # PUBLIC_BASE_URL = "https://alvear-home.pages.dev"  # dominio real de Pages
-# ADMIN_EMAILS = ""                                  # emails autorizados al panel (separados por coma)
-# ADMIN_TOKEN                                        # fallback si no usás Cloudflare Access
+# ADMIN_PASSWORD_HASH                                # PBKDF2 (npm run admin:hash -- "clave")
+# SESSION_SECRET                                     # firma de cookies (node scripts/gen-secret.mjs)
+# ADMIN_TOKEN                                        # opcional para automatizaciones Bearer
 
 # ------------------------------------------------------------
 # Fase 2 — Motor de reservas (D1 + Mercado Pago + Make)
@@ -41,7 +42,9 @@ pages_build_output_dir = "dist"
 #      MAKE_RESERVA_TOKEN  opcional, igual que el de leads
 #      PUBLIC_BASE_URL     dominio definitivo (back_urls de MP),
 #                         ej: https://alvear-home.pages.dev
-#      ADMIN_EMAILS / ADMIN_TOKEN: acceso al panel /admin
+#      ADMIN_PASSWORD_HASH / SESSION_SECRET: acceso al panel /admin.
+#                         ADMIN_TOKEN queda solo para automatizaciones
+#                         server-to-server con Bearer.
 #    (los de Fase 1 siguen: MAKE_WEBHOOK_URL, MAKE_WEBHOOK_TOKEN,
 #     RATE_SALT, RATE_KV)
 # 3) Las tarifas ya están cargadas en la tabla `tarifas` (sin precios,

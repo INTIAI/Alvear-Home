@@ -17,9 +17,12 @@ import {
     MAX_BODY_BYTES,
     validarLead,
     chequearRateLimit,
+    claveRateLimit,
 } from '../../lib/lead-core.js';
 import { reenviarAMake } from '../../lib/make-adapter.js';
-import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA } from '../../lib/api-http.js';
+import {
+    json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, validarPedidoPublico,
+} from '../../lib/api-http.js';
 
 const LIMITE_IP = 5;
 const VENTANA_IP_SEG = 600;
@@ -32,12 +35,13 @@ export async function onRequest(context) {
             return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'POST' });
         }
 
+        const rechazo = validarPedidoPublico(request, MAX_BODY_BYTES);
+        if (rechazo) return rechazo;
+
         const ip = request.headers.get('cf-connecting-ip') || 'desconocida';
+        const ipClave = await claveRateLimit(env.RATE_SALT, ip);
 
-
-
-
-        const rl = await chequearRateLimit(env.RATE_KV, `lead:${ip}`, LIMITE_IP, VENTANA_IP_SEG);
+        const rl = await chequearRateLimit(env.RATE_KV, `lead:${ipClave}`, LIMITE_IP, VENTANA_IP_SEG);
         if (!rl.permitido) {
             return json(429, { ok: false, error: MSG_LIMITE }, {
                 'Retry-After': String(VENTANA_IP_SEG),

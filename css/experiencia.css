@@ -1251,3 +1251,31 @@ header[id] {
         transition: none;
     }
 }
+
+@media (max-width: 650px) {
+    .banda-datos .dato,
+    .comodidades-grid li,
+    .entorno-card,
+    .paso,
+    .space-card,
+    .bienvenida-texto {
+        min-width: 0;
+    }
+
+    .banda-datos span,
+    .bienvenida-parrafo,
+    .entorno-texto p,
+    .paso p,
+    .resena-texto,
+    .seccion-intro {
+        overflow-wrap: break-word;
+    }
+
+    .pie-wordmark {
+        overflow-wrap: break-word;
+    }
+
+    .resena { padding: 24px 16px 70px; }
+    .banda-datos { padding: 28px 16px; }
+    .galeria-ayuda { letter-spacing: 1px; }
+}

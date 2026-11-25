@@ -1,5 +1,4 @@
 const BASE = '/api/admin';
-const CLAVE_SESION = 'alvear_admin_token';
 
 const avisoEl = document.getElementById('aviso');
 const accesoEl = document.getElementById('acceso');
@@ -21,26 +20,19 @@ const aviso = (texto, tipo = 'ok') => {
     setTimeout(() => avisoEl.classList.add('oculto'), 4000);
 };
 
-const leerClave = () => {
-    try { return sessionStorage.getItem(CLAVE_SESION) || ''; } catch { return ''; }
-};
-
-const guardarClave = (valor) => {
-    try {
-        if (valor) sessionStorage.setItem(CLAVE_SESION, valor);
-        else sessionStorage.removeItem(CLAVE_SESION);
-    } catch {   }
-};
-
 const pedir = async (ruta, opciones = {}) => {
     const cabeceras = Object.assign({}, opciones.headers || {});
-    const clave = leerClave();
-    if (clave) cabeceras.Authorization = 'Bearer ' + clave;
-    const respuesta = await fetch(BASE + ruta, Object.assign(
-        { credentials: 'same-origin' }, opciones, { headers: cabeceras },
-    ));
-    const datos = await respuesta.json().catch(() => ({ ok: false }));
-    return { status: respuesta.status, datos };
+    try {
+        const respuesta = await fetch(BASE + ruta, Object.assign(
+            { credentials: 'same-origin' }, opciones, { headers: cabeceras },
+        ));
+        const texto = await respuesta.text();
+        let datos = { ok: false };
+        try { datos = JSON.parse(texto); } catch { datos = { ok: false }; }
+        return { status: respuesta.status, datos };
+    } catch (e) {
+        return { status: 0, datos: { ok: false, error: 'Sin conexión con el servidor.' } };
+    }
 };
 
 const pedirJSON = (ruta, cuerpo, metodo = 'POST') => pedir(ruta, {
@@ -101,9 +93,8 @@ const filaVacia = (tabla, texto) => {
 
 const verificarAcceso = async () => {
     const { status } = await pedir('/tarifas');
-    const sinAcceso = status === 401 || status === 403;
+    const sinAcceso = status === 401 || status === 403 || status === 0;
     if (sinAcceso) {
-        if (leerClave()) guardarClave('');
         accesoEl.classList.remove('oculto');
         panelEl.classList.add('oculto');
         pintarSesion(false);
@@ -185,6 +176,7 @@ const cambiarEstado = async (id, estado) => {
     if (!datos.ok) { aviso('No se pudo cambiar el estado.', 'err'); return; }
     aviso('Estado actualizado.');
     await cargarReservas();
+    await cargarCalendario(mesActual);
 };
 
 const cargarTarifas = async () => {
@@ -241,6 +233,7 @@ const eliminarTarifa = async (id) => {
     if (!datos.ok) { aviso('No se pudo eliminar.', 'err'); return; }
     aviso('Tarifa eliminada.');
     await cargarTarifas();
+    await cargarCalendario(mesActual);
 };
 
 const eliminarBloqueo = async (id) => {
@@ -250,6 +243,7 @@ const eliminarBloqueo = async (id) => {
     if (!datos.ok) { aviso('No se pudo liberar.', 'err'); return; }
     aviso('Bloqueo eliminado.');
     await cargarBloqueos();
+    await cargarCalendario(mesActual);
 };
 
 const delegado = (idTabla, mapa) => {
@@ -263,8 +257,100 @@ const delegado = (idTabla, mapa) => {
     });
 };
 
+let mesActual = (() => { const n = new Date(); return n.getFullYear() + '-' + String(n.getMonth() + 1).padStart(2, '0'); })();
+
+const cargarCalendario = async (mes) => {
+    mesActual = mes;
+    const titulo = document.getElementById('cal-titulo');
+    if (titulo) titulo.textContent = mes;
+    const { status, datos } = await pedir('/calendario?mes=' + encodeURIComponent(mes));
+    if (status === 401 || status === 403) { await verificarAcceso(); return; }
+    if (!datos.ok) { aviso('No se pudo cargar el calendario.', 'err'); return; }
+    renderCalendario(mes, datos.reservas || [], datos.bloqueos || []);
+};
+
+const renderCalendario = (mes, reservas, bloqueos) => {
+    const grid = document.getElementById('cal-grid');
+    if (!grid) return;
+    grid.textContent = '';
+    const [a, m] = mes.split('-').map(Number);
+    const primerDia = new Date(Date.UTC(a, m - 1, 1));
+    const diasMes = new Date(Date.UTC(a, m, 0)).getUTCDate();
+    const offset = primerDia.getUTCDay();
+    const ocupadoPor = new Map();
+    for (const r of reservas) {
+        if (r.estado === 'cancelada' || r.estado === 'expirada') continue;
+        let cur = r.checkin;
+        while (cur < r.checkout) {
+            ocupadoPor.set(cur, r);
+            const [y, mo, d] = cur.split('-').map(Number);
+            const nd = new Date(Date.UTC(y, mo - 1, d + 1));
+            cur = nd.toISOString().slice(0, 10);
+        }
+    }
+    const bloqueadoPor = new Map();
+    for (const b of bloqueos) {
+        let cur = b.fecha_desde;
+        while (cur <= b.fecha_hasta) {
+            bloqueadoPor.set(cur, b);
+            const [y, mo, d] = cur.split('-').map(Number);
+            const nd = new Date(Date.UTC(y, mo - 1, d + 1));
+            cur = nd.toISOString().slice(0, 10);
+            if (cur > b.fecha_hasta) break;
+        }
+    }
+
+    const diasSemana = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    for (const ds of diasSemana) {
+        const h = document.createElement('div');
+        h.className = 'cal-cab';
+        h.textContent = ds;
+        grid.appendChild(h);
+    }
+    for (let i = 0; i < offset; i += 1) {
+        const v = document.createElement('div');
+        v.className = 'cal-vacio';
+        grid.appendChild(v);
+    }
+    for (let d = 1; d <= diasMes; d += 1) {
+        const fecha = `${a}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const celda = document.createElement('div');
+        celda.className = 'cal-dia';
+        const num = document.createElement('span');
+        num.className = 'cal-num';
+        num.textContent = String(d);
+        celda.appendChild(num);
+        const r = ocupadoPor.get(fecha);
+        const b = bloqueadoPor.get(fecha);
+        if (r) {
+            celda.classList.add('ocupada');
+            const tag = document.createElement('span');
+            tag.className = 'cal-tag';
+            tag.textContent = (r.nombre || '').split(' ')[0] || 'Reserva';
+            celda.appendChild(tag);
+            celda.addEventListener('click', () => {
+                const det = document.getElementById('cal-detalle');
+                if (!det) return;
+                det.textContent = '';
+                const p = document.createElement('p');
+                p.textContent = `${r.id} · ${r.nombre} · ${r.checkin} → ${r.checkout} · ${r.estado} · ${formatear(r.importe_total)}`;
+                det.appendChild(p);
+            });
+        } else if (b) {
+            celda.classList.add('bloqueada');
+            const tag = document.createElement('span');
+            tag.className = 'cal-tag';
+            tag.textContent = b.motivo || 'Bloqueo';
+            celda.appendChild(tag);
+        } else {
+            celda.classList.add('disponible');
+        }
+        grid.appendChild(celda);
+    }
+};
+
 const cargarTodo = () => Promise.all([
-    cargarReservas(), cargarTarifas(), cargarBloqueos(),
+    cargarReservas(), cargarTarifas(), cargarBloqueos(), cargarCalendario(mesActual),
 ]).catch((e) => aviso('Error cargando el panel: ' + e.message, 'err'));
 
 document.getElementById('btn-guardar-tarifa').addEventListener('click', async () => {
@@ -289,6 +375,7 @@ document.getElementById('btn-guardar-tarifa').addEventListener('click', async ()
         document.getElementById(k).value = '';
     });
     await cargarTarifas();
+    await cargarCalendario(mesActual);
 });
 
 document.getElementById('btn-guardar-bloqueo').addEventListener('click', async () => {
@@ -310,20 +397,36 @@ document.getElementById('btn-guardar-bloqueo').addEventListener('click', async (
         document.getElementById(k).value = '';
     });
     await cargarBloqueos();
+    await cargarCalendario(mesActual);
 });
 
 document.getElementById('btn-refrescar').addEventListener('click', cargarReservas);
 
-salirEl.addEventListener('click', () => {
-    guardarClave('');
-    claveInput.value = '';
+salirEl.addEventListener('click', async () => {
+    await pedirJSON('/logout', {}, 'POST');
     accesoEl.classList.remove('oculto');
     panelEl.classList.add('oculto');
     pintarSesion(false);
+    claveInput.value = '';
     claveInput.focus();
-});document.getElementById('filtro-estado').addEventListener('change', cargarReservas);
+});
+
+document.getElementById('filtro-estado').addEventListener('change', cargarReservas);
 document.getElementById('filtro-desde').addEventListener('change', cargarReservas);
 document.getElementById('filtro-hasta').addEventListener('change', cargarReservas);
+
+const calPrev = document.getElementById('cal-prev');
+if (calPrev) calPrev.addEventListener('click', () => {
+    const [a, m] = mesActual.split('-').map(Number);
+    const d = new Date(Date.UTC(a, m - 2, 1));
+    cargarCalendario(d.toISOString().slice(0, 7));
+});
+const calNext = document.getElementById('cal-next');
+if (calNext) calNext.addEventListener('click', () => {
+    const [a, m] = mesActual.split('-').map(Number);
+    const d = new Date(Date.UTC(a, m, 1));
+    cargarCalendario(d.toISOString().slice(0, 7));
+});
 
 delegado('cuerpo-reservas', {
     pagar: (id) => cambiarEstado(id, 'pagada'),
@@ -337,20 +440,25 @@ document.getElementById('acceso-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const clave = claveInput.value.trim();
     if (!clave) return;
-    guardarClave(clave);
-    const ok = await verificarAcceso();
-    if (!ok) {
+    const { status, datos } = await pedirJSON('/login', { clave });
+    if (status !== 200 || !datos.ok) {
         aviso('Clave incorrecta o sin permiso para entrar.', 'err');
         return;
     }
     claveInput.value = '';
     aviso('Sesión iniciada.');
-    await cargarTodo();
+    const ok = await verificarAcceso();
+    if (ok) await cargarTodo();
 });
 
 const arrancar = async () => {
-    const ok = await verificarAcceso();
-    if (ok) await cargarTodo();
+    try {
+        const ok = await verificarAcceso();
+        if (ok) await cargarTodo();
+    } catch (e) {
+        aviso('No se pudo conectar con el panel.', 'err');
+        accesoEl.classList.remove('oculto');
+    }
 };
 
 if (document.readyState === 'loading') {

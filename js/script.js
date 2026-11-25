@@ -73,6 +73,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const inputTelefono = document.getElementById('telefono');
     const mensajeExclusividad = document.getElementById('mensaje-exclusividad');
     const mensajeExito = document.getElementById('mensaje-exito');
+    const avisoDisponible = document.getElementById('aviso-disponible');
+    const accionesReserva = document.getElementById('acciones-reserva');
+    const btnEnviarConsulta = document.getElementById('btn-enviar-consulta');
 
 
     const errorFechas = document.getElementById('error-fechas');
@@ -159,6 +162,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
         inputCheckout.addEventListener('change', () => ocultarError(errorFechas));
 
+        const ocultarAvisoDisponible = () => {
+            if (!avisoDisponible) return;
+            avisoDisponible.classList.add('oculto');
+            avisoDisponible.classList.remove('visible');
+        };
+        inputCheckin.addEventListener('change', ocultarAvisoDisponible);
+        inputCheckout.addEventListener('change', ocultarAvisoDisponible);
+
 
 
 
@@ -181,6 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             btnAbrirPresupuesto.disabled = true;
             btnAbrirPresupuesto.innerText = "VERIFICANDO...";
+            let disponibleConfirmado = false;
             try {
                 const control = new AbortController();
                 const reloj = setTimeout(() => control.abort(), AppConfig.timeoutMs);
@@ -195,6 +207,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     inputCheckin.focus();
                     return;
                 }
+                if (respuesta.ok && datos && datos.disponible !== false) disponibleConfirmado = true;
             } catch {
 
             } finally {
@@ -204,14 +217,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
             seccionPresupuesto.classList.remove('oculto');
             seccionPresupuesto.classList.add('visible');
-            btnEnviarPresupuesto.classList.remove('oculto');
-            btnEnviarPresupuesto.classList.add('visible');
-             
+            accionesReserva?.classList.remove('oculto');
+            accionesReserva?.classList.add('visible');
+
             btnAbrirPresupuesto.classList.add('oculto');
-             
+
             inputPersonas.required = true;
-            inputNombre.required = true; 
+            inputNombre.required = true;
             inputCorreo.required = true;
+
+            if (disponibleConfirmado && avisoDisponible) {
+                const noches = Math.round(
+                    (Date.parse(`${inputCheckout.value}T00:00:00`) - Date.parse(`${inputCheckin.value}T00:00:00`)) / 86400000
+                );
+                const textoNoches = noches === 1 ? '1 noche' : `${noches} noches`;
+                avisoDisponible.textContent = `✓ Fechas disponibles · ${textoNoches}`;
+                avisoDisponible.classList.remove('oculto');
+                avisoDisponible.classList.add('visible');
+            }
+
             inputNombre.focus();
         });
 
@@ -232,110 +256,151 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
+        const postJSON = async (endpoint, payload) => {
+            const control = new AbortController();
+            const reloj = setTimeout(() => control.abort(), AppConfig.timeoutMs);
+            try {
+                const respuesta = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                    signal: control.signal
+                });
+                const datos = await respuesta.json().catch(() => ({}));
+                return { ok: respuesta.ok, status: respuesta.status, datos };
+            } finally {
+                clearTimeout(reloj);
+            }
+        };
+
+        const detalleDe = (res) => (
+            Array.isArray(res.datos.errores) && res.datos.errores.length
+                ? res.datos.errores[0]
+                : (res.datos.error || "Error en la respuesta del servidor")
+        );
+
+        const mensajeDeRed = (error) => (
+            error && error.name === "AbortError"
+                ? "Tardamos demasiado en responder. Revisá tu conexión e intentá de nuevo."
+                : (error && error.message) || "No pudimos completar la operación. Intentá de nuevo."
+        );
+
+        const construirPayload = (nombre, correo) => ({
+            origen: "Presupuesto Web Alvear",
+            checkin: inputCheckin.value,
+            checkout: inputCheckout.value,
+            personas: inputPersonas.value,
+            nombre,
+            correo,
+            telefono: inputTelefono.value.trim(),
+            consent: document.getElementById('consent-datos')?.checked === true,
+            empresa: document.getElementById('empresa')?.value || "",
+            idempotency_key: idempotencyKey,
+            utm_source: utmParams.source,
+            utm_medium: utmParams.medium,
+            utm_campaign: utmParams.campaign,
+            fecha_solicitud: new Date().toISOString()
+        });
+
+        const validarFormulario = () => {
+            const nombre = inputNombre.value.trim();
+            const correo = inputCorreo.value.trim();
+            const regexNombre = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,50}$/;
+            if (!regexNombre.test(nombre)) {
+                return { ok: false, campo: inputNombre, mensaje: 'Ingresá un nombre válido (solo letras, de 2 a 50 caracteres).' };
+            }
+            const regexCorreo = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
+            if (!regexCorreo.test(correo)) {
+                return { ok: false, campo: inputCorreo, mensaje: 'Ingresá un correo electrónico válido.' };
+            }
+            const fechas = validarFechas();
+            if (!fechas.ok) {
+                return { ok: false, campo: fechas.campo, mensaje: fechas.mensaje };
+            }
+            const personas = Number(inputPersonas.value);
+            if (!Number.isInteger(personas) || personas < 1 || personas > 10) {
+                return { ok: false, campo: inputPersonas, mensaje: 'Indicá una cantidad de personas entre 1 y 10.' };
+            }
+            const consent = document.getElementById('consent-datos');
+            if (!consent || !consent.checked) {
+                return { ok: false, campo: consent, mensaje: 'Necesitamos tu consentimiento para guardar los datos.' };
+            }
+            return { ok: true, nombre, correo };
+        };
+
+        const mostrarExito = (texto) => {
+            seccionPresupuesto.classList.remove('visible');
+            seccionPresupuesto.classList.add('oculto');
+            accionesReserva?.classList.remove('visible');
+            accionesReserva?.classList.add('oculto');
+            document.querySelector('.consentimiento')?.classList.add('oculto');
+            ocultarAvisoDisponible();
+            if (texto) mensajeExito.textContent = texto;
+            mensajeExito.classList.remove('oculto');
+            mensajeExito.classList.add('visible');
+            form.reset();
+        };
+
+        const prepararBoton = (boton, texto) => {
+            const original = boton.innerHTML;
+            boton.disabled = true;
+            boton.innerText = texto;
+            return () => {
+                boton.disabled = false;
+                boton.innerHTML = original;
+            };
+        };
+
         form.addEventListener('submit', async (e) => {
-            e.preventDefault(); 
+            e.preventDefault();
             ocultarError(errorFormulario);
 
-
-            const valorNombre = inputNombre.value.trim();
-            const valorCorreo = inputCorreo.value.trim();
-
-            const regexNombre = /^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]{2,50}$/;
-            if (!regexNombre.test(valorNombre)) {
-                mostrarError(errorFormulario, 'Ingresá un nombre válido (solo letras, de 2 a 50 caracteres).');
-                inputNombre.focus();
-                return; 
-            }
-
-            const regexCorreo = /^[a-zA-Z0-9._-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,6}$/;
-            if (!regexCorreo.test(valorCorreo)) {
-                mostrarError(errorFormulario, 'Ingresá un correo electrónico válido.');
-                inputCorreo.focus();
-                return; 
-            }
-
-
-            const validacionFechas = validarFechas();
-            if (!validacionFechas.ok) {
-                mostrarError(errorFormulario, validacionFechas.mensaje);
-                validacionFechas.campo.focus();
+            const validacion = validarFormulario();
+            if (!validacion.ok) {
+                mostrarError(errorFormulario, validacion.mensaje);
+                validacion.campo?.focus?.();
                 return;
             }
-
 
             const contenidoOriginal = btnEnviarPresupuesto.innerHTML;
             let redirigiendo = false;
             btnEnviarPresupuesto.disabled = true;
-            btnEnviarPresupuesto.innerText = "VERIFICANDO DISPONIBILIDAD...";
+            btnEnviarPresupuesto.innerText = "GENERANDO PAGO...";
 
-            const payload = {
-                origen: "Presupuesto Web Alvear",
-                checkin: inputCheckin.value,
-                checkout: inputCheckout.value,
-                personas: inputPersonas.value,
-                nombre: valorNombre,
-                correo: valorCorreo,
-                telefono: inputTelefono.value.trim(),
-                consent: document.getElementById('consent-datos')?.checked === true,
-
-                empresa: document.getElementById('empresa')?.value || "",
-                idempotency_key: idempotencyKey,
-                utm_source: utmParams.source,
-                utm_medium: utmParams.medium,
-                utm_campaign: utmParams.campaign,
-                fecha_solicitud: new Date().toISOString()
-            };
-
-
-            const postJSON = async (endpoint) => {
-                const control = new AbortController();
-                const reloj = setTimeout(() => control.abort(), AppConfig.timeoutMs);
-                try {
-                    const respuesta = await fetch(endpoint, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload),
-                        signal: control.signal
-                    });
-                    const datos = await respuesta.json().catch(() => ({}));
-                    return { ok: respuesta.ok, status: respuesta.status, datos };
-                } finally {
-                    clearTimeout(reloj);
-                }
-            };
-
-            const detalleDe = (res) => (
-                Array.isArray(res.datos.errores) && res.datos.errores.length
-                    ? res.datos.errores[0]
-                    : (res.datos.error || "Error en la respuesta del servidor")
-            );
-
-            const mostrarExito = () => {
-                seccionPresupuesto.classList.remove('visible');
-                seccionPresupuesto.classList.add('oculto');
-                btnEnviarPresupuesto.classList.remove('visible');
-                btnEnviarPresupuesto.classList.add('oculto');
-                mensajeExito.classList.remove('oculto');
-                mensajeExito.classList.add('visible');
-                form.reset();
-            };
+            const payload = construirPayload(validacion.nombre, validacion.correo);
+            const esGrupo = Number(inputPersonas.value) > AppConfig.capacidadBase;
 
             try {
+                // Para más de 2 personas no se cobra online: la solicitud
+                // se deriva como consulta (lead) y se evalúa a mano.
+                const res = await postJSON(
+                    esGrupo ? AppConfig.endpointLead : AppConfig.endpointReserve,
+                    payload
+                );
 
-                let res = await postJSON(AppConfig.endpointReserve);
+                if (res.ok && esGrupo) {
+                    redirigiendo = true;
+                    mostrarExito('Recibimos tu consulta para el grupo. Como el refugio es para 2 personas, te escribimos por WhatsApp para evaluar tu caso.');
+                    return;
+                }
 
-
+                if (!res.ok && res.datos && res.datos.codigo === 'grupo') {
+                    const consulta = await postJSON(AppConfig.endpointLead, payload);
+                    if (consulta.ok) {
+                        redirigiendo = true;
+                        mostrarExito('Recibimos tu consulta para el grupo. Como el refugio es para 2 personas, te escribimos por WhatsApp para evaluar tu caso.');
+                        return;
+                    }
+                }
 
                 if (res.status === 503 && res.datos && res.datos.fallback === 'lead') {
-                    btnEnviarPresupuesto.innerText = "ENVIANDO SOLICITUD...";
-                    res = await postJSON(AppConfig.endpointLead);
-                    if (!res.ok) throw new Error(detalleDe(res));
-                    mostrarExito();
+                    mostrarError(errorFormulario,
+                        'El pago online todavía no está habilitado. Tocá “Enviar Consulta” y te escribimos para coordinar tu estadía.');
+                    btnEnviarPresupuesto.innerText = "PAGO NO DISPONIBLE";
                     return;
                 }
 
                 if (!res.ok) throw new Error(detalleDe(res));
-
 
                 if (res.datos && res.datos.init_point) {
                     redirigiendo = true;
@@ -344,24 +409,43 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
 
-
-                mostrarExito();
-
+                mostrarExito('¡Reserva iniciada! A la brevedad te escribimos con los detalles de tu estadía.');
             } catch (error) {
-                console.error("Error al enviar la solicitud:", error);
-                const mensajeServidor = (error.name === "AbortError")
-                    ? "Tardamos demasiado en responder. Revisá tu conexión e intentá de nuevo."
-                    : error.message;
-                mostrarError(errorFormulario, mensajeServidor);
-                btnEnviarPresupuesto.innerText = "ERROR AL ENVIAR. INTENTA DE NUEVO.";
+                console.error("Error al procesar el pago:", error);
+                mostrarError(errorFormulario, mensajeDeRed(error));
+                btnEnviarPresupuesto.innerText = "ERROR AL PAGAR. INTENTÁ DE NUEVO.";
             } finally {
                 if (!redirigiendo) {
                     setTimeout(() => {
                         btnEnviarPresupuesto.disabled = false;
-
                         btnEnviarPresupuesto.innerHTML = contenidoOriginal;
                     }, 3000);
                 }
+            }
+        });
+
+        btnEnviarConsulta?.addEventListener('click', async () => {
+            ocultarError(errorFormulario);
+
+            const validacion = validarFormulario();
+            if (!validacion.ok) {
+                mostrarError(errorFormulario, validacion.mensaje);
+                validacion.campo?.focus?.();
+                return;
+            }
+
+            const restaurar = prepararBoton(btnEnviarConsulta, "ENVIANDO CONSULTA...");
+            const payload = construirPayload(validacion.nombre, validacion.correo);
+
+            try {
+                const res = await postJSON(AppConfig.endpointLead, payload);
+                if (!res.ok) throw new Error(detalleDe(res));
+                mostrarExito('¡Consulta enviada! Te vamos a escribir a tu correo para coordinar tu estadía.');
+            } catch (error) {
+                console.error("Error al enviar la consulta:", error);
+                mostrarError(errorFormulario, mensajeDeRed(error));
+                btnEnviarConsulta.textContent = "ERROR AL ENVIAR. INTENTÁ DE NUEVO.";
+                setTimeout(restaurar, 3000);
             }
         });
     }

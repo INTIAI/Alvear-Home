@@ -34,9 +34,7 @@
         <section id="acceso" class="acceso oculto">
             <h2>Iniciar sesión</h2>
             <p class="acceso-ayuda">
-                Ingresá la clave de administrador para ver las reservas y las tarifas.
-                Si el sitio está protegido por sesión automática, la validación ocurre al entrar
-                y no hace falta escribir nada.
+                Ingresá la clave de administrador para ver las reservas, las tarifas y el calendario.
             </p>
             <form id="acceso-form" class="acceso-fila" autocomplete="off">
                 <input type="password" id="acceso-clave" name="clave" placeholder="Clave de acceso" aria-label="Clave de acceso" required>
@@ -215,6 +213,22 @@
                         </thead>
                         <tbody id="cuerpo-bloqueos"></tbody>
                     </table>
+                </div>
+            </section>
+
+            <section class="seccion">
+                <h2>Calendario de ocupación</h2>
+                <div class="cal-nav">
+                    <button class="btn sm" type="button" id="cal-prev">◀ Mes anterior</button>
+                    <span id="cal-titulo" class="cal-titulo"></span>
+                    <button class="btn sm" type="button" id="cal-next">Mes siguiente ▶</button>
+                </div>
+                <div class="cal-grid" id="cal-grid"></div>
+                <div id="cal-detalle" class="cal-detalle"></div>
+                <div class="cal-leyenda">
+                    <span class="leyenda disponible">Disponible</span>
+                    <span class="leyenda ocupada">Ocupada</span>
+                    <span class="leyenda bloqueada">Bloqueada</span>
                 </div>
             </section>
 

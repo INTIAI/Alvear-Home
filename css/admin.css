@@ -562,3 +562,45 @@ select:focus {
         animation: none !important;
     }
 }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.cal-titulo { font-weight: 600; font-size: 16px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cal-cab { text-align: center; font-size: 12px; color: var(--muted, #666); padding: 4px; }
+.cal-vacio { min-height: 64px; }
+.cal-dia { min-height: 64px; border: 1px solid var(--borde, #ddd); border-radius: 8px; padding: 6px; display: flex; flex-direction: column; gap: 4px; cursor: default; background: var(--bg, #fff); }
+.cal-dia.disponible { background: #f0faf4; }
+.cal-dia.ocupada { background: #fdecea; cursor: pointer; }
+.cal-dia.bloqueada { background: #f2f2f2; }
+.cal-num { font-size: 12px; font-weight: 600; }
+.cal-tag { font-size: 11px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-detalle { margin-top: 12px; padding: 10px; border: 1px solid var(--borde, #ddd); border-radius: 8px; min-height: 32px; }
+.cal-leyenda { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
+.leyenda { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.leyenda::before { content: ''; width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.leyenda.disponible::before { background: #f0faf4; border: 1px solid #b7e4c7; }
+.leyenda.ocupada::before { background: #fdecea; border: 1px solid #f5c6cb; }
+.leyenda.bloqueada::before { background: #f2f2f2; border: 1px solid #ccc; }
+
+@media (max-width: 760px) {
+    .tarjetas { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .tarjeta { padding: 14px 14px 12px; }
+    .tarjeta .num { font-size: 24px; }
+    .tarjeta .lbl { font-size: 10px; letter-spacing: 0.06em; }
+
+    .cal-grid { gap: 3px; }
+    .cal-cab { font-size: 10px; padding: 2px; }
+    .cal-dia { min-height: 44px; padding: 3px; border-radius: 6px; }
+    .cal-vacio { min-height: 44px; }
+    .cal-num { font-size: 10.5px; }
+    .cal-tag { display: none; }
+    .cal-nav { gap: 8px; }
+    .cal-nav .btn { padding: 6px 9px; font-size: 11px; }
+    .cal-titulo { font-size: 14px; }
+    .cal-detalle { font-size: 12px; padding: 8px; }
+
+    .barra { gap: 10px; }
+    .marca-nombre { font-size: 15px; }
+    .marca-panel { font-size: 10px; }
+    .barra-acciones { gap: 10px; flex-wrap: wrap; }
+    .seccion-cabecera { gap: 6px; }
+}

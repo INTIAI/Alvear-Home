@@ -18,9 +18,10 @@
 
 
 
-import { MAX_BODY_BYTES, chequearRateLimit } from '../../lib/lead-core.js';
+import { MAX_BODY_BYTES, chequearRateLimit, claveRateLimit } from '../../lib/lead-core.js';
 import {
     json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, MSG_PROXIMAMENTE, ipDe,
+    validarPedidoPublico,
 } from '../../lib/api-http.js';
 import {
     validarReserva, ESTADOS, calcularImporte, bloqueoPendiente, nuevoId,
@@ -47,8 +48,12 @@ export async function onRequest(context) {
         }
 
 
+        const rechazo = validarPedidoPublico(request, MAX_BODY_BYTES);
+        if (rechazo) return rechazo;
+
         const ip = ipDe(request);
-        const rl = await chequearRateLimit(env.RATE_KV, `reserva:${ip}`, LIMITE_IP, VENTANA_IP_SEG);
+        const ipClave = await claveRateLimit(env.RATE_SALT, ip);
+        const rl = await chequearRateLimit(env.RATE_KV, `reserva:${ipClave}`, LIMITE_IP, VENTANA_IP_SEG);
         if (!rl.permitido) {
             return json(429, { ok: false, error: MSG_LIMITE }, {
                 'Retry-After': String(VENTANA_IP_SEG),
@@ -74,7 +79,12 @@ export async function onRequest(context) {
             return json(200, { ok: true });
         }
         if (!resultado.ok) {
-            return json(422, { ok: false, errores: resultado.errores });
+            return json(422, {
+                ok: false,
+                codigo: resultado.codigo,
+                fallback: resultado.derivar,
+                errores: resultado.errores,
+            });
         }
         const v = resultado.valor;
 

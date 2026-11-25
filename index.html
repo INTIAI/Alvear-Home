@@ -438,6 +438,8 @@
 
                     <div id="contador-noches" class="contador-noches oculto" role="status"></div>
 
+                    <div id="aviso-disponible" class="aviso-disponible oculto" role="status" aria-live="polite"></div>
+
                     <div id="seccion-presupuesto" class="oculto">
                         <div class="form-row">
                             <div class="form-group">
@@ -499,9 +501,14 @@
                         Ver Disponibilidad
                     </button>
 
-                    <button type="submit" id="btn-enviar-presupuesto" class="btn-submit btn-paso2 oculto">
-                        Continuar al Pago
-                    </button>
+                    <div id="acciones-reserva" class="acciones-reserva oculto">
+                        <button type="submit" id="btn-enviar-presupuesto" class="btn-submit btn-paso2">
+                            Reservar y Pagar
+                        </button>
+                        <button type="button" id="btn-enviar-consulta" class="btn-consulta">
+                            Enviar Consulta
+                        </button>
+                    </div>
                 </form>
 
                 <p class="direct-phone footer-credito">

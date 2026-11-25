@@ -183,27 +183,33 @@ test('verificarFirmaMP: HMAC-SHA256 cruzado con node:crypto', async () => {
     const dataId = '12345';
     const requestId = 'req-abc';
     const ts = '1700000000';
+    const ahoraSeg = 1700000000;
     const esperado = createHmac('sha256', secreto)
         .update(manifestFirma({ dataId, requestId, ts }))
         .digest('hex');
 
     assert.equal(
-        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${esperado}`, dataId, requestId }),
+        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${esperado}`, dataId, requestId, ahoraSeg }),
         true,
         'firma válida',
     );
     assert.equal(
-        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${'0'.repeat(64)}`, dataId, requestId }),
+        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${esperado}`, dataId, requestId, ahoraSeg: Number(ts) + 301 }),
+        false,
+        'firma vieja fuera de la ventana (anti-replay)',
+    );
+    assert.equal(
+        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${'0'.repeat(64)}`, dataId, requestId, ahoraSeg }),
         false,
         'firma alterada',
     );
     assert.equal(
-        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${esperado}`, dataId, requestId: 'otro' }),
+        await verificarFirmaMP({ secreto, header: `ts=${ts},v1=${esperado}`, dataId, requestId: 'otro', ahoraSeg }),
         false,
         'request-id distinto cambia el manifest',
     );
-    assert.equal(await verificarFirmaMP({ secreto, header: '', dataId, requestId }), false, 'sin header');
-    assert.equal(await verificarFirmaMP({ secreto: '', header: `ts=${ts},v1=${esperado}`, dataId, requestId }), false, 'sin secreto');
+    assert.equal(await verificarFirmaMP({ secreto, header: '', dataId, requestId, ahoraSeg }), false, 'sin header');
+    assert.equal(await verificarFirmaMP({ secreto: '', header: `ts=${ts},v1=${esperado}`, dataId, requestId, ahoraSeg }), false, 'sin secreto');
 });
 
 // ------------------------------------------------------------

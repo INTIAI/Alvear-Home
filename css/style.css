@@ -419,6 +419,69 @@ body {
     margin-top: 15px;
 }
 
+.acciones-reserva {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.btn-consulta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 15px 24px;
+    background: transparent;
+    color: var(--color-destaque);
+    border: 1px solid rgba(212, 163, 115, 0.55);
+    border-radius: 8px;
+    font-family: var(--fuente-principal);
+    font-size: 0.95rem;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: var(--transicion-suave);
+}
+
+.btn-consulta:hover {
+    border-color: var(--color-destaque);
+    background: rgba(212, 163, 115, 0.08);
+    transform: translateY(-2px);
+}
+
+.btn-consulta:focus-visible {
+    outline: 2px solid var(--color-destaque);
+    outline-offset: 2px;
+}
+
+.btn-consulta:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.aviso-disponible {
+    background: rgba(37, 211, 102, 0.10);
+    color: #6ee7a0;
+    border: 1px solid rgba(37, 211, 102, 0.45);
+    border-radius: 8px;
+    padding: 12px 16px;
+    text-align: center;
+    margin-bottom: 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    animation: fadeIn 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+.btn-submit.btn-paso2 {
+    animation: haloPulse 2.8s ease-in-out infinite;
+}
+
+@keyframes haloPulse {
+    0%, 100% { box-shadow: 0 8px 25px rgba(232, 93, 56, 0.35); }
+    50% { box-shadow: 0 10px 36px rgba(232, 93, 56, 0.62); }
+}
+
 .footer-credito {
     font-size: 0.8rem;
     opacity: 0.8;
@@ -450,6 +513,10 @@ body {
     .space-card:hover,
     .whatsapp-float:hover {
         transform: none;
+    }
+
+    .btn-submit.btn-paso2 {
+        animation: none;
     }
 }
 

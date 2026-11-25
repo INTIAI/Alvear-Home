@@ -13,6 +13,7 @@ import {
     sumarDias,
     sanitizarCampo,
     chequearRateLimit,
+    claveRateLimit,
     resetearRateLimitMemoria,
     MAX_NOCHES,
 } from '../lib/lead-core.js';
@@ -182,4 +183,30 @@ test('rate limit sin binding KV usa memoria local: nunca queda ilimitado', async
     const otra = await chequearRateLimit(undefined, 'otra-ip', 2, 600);
     assert.equal(otra.permitido, true);
     resetearRateLimitMemoria();
+});
+
+test('rate limit: si KV falla no queda ilimitado (usa memoria local)', async () => {
+    resetearRateLimitMemoria();
+    const kvRota = {
+        get: async () => { throw new Error('KV caída'); },
+        put: async () => { throw new Error('KV caída'); },
+    };
+    for (let i = 0; i < 2; i += 1) {
+        const r = await chequearRateLimit(kvRota, 'kv-rota', 2, 600);
+        assert.equal(r.permitido, true);
+    }
+    const bloqueado = await chequearRateLimit(kvRota, 'kv-rota', 2, 600);
+    assert.equal(bloqueado.permitido, false, 'la caída de KV no puede abrir el límite');
+    resetearRateLimitMemoria();
+});
+
+test('rate limit: la clave deriva un hash con sal y nunca contiene la IP', async () => {
+    const ip = '203.0.113.9';
+    const clave = await claveRateLimit('sal-de-prueba', ip);
+    assert.match(clave, /^[0-9a-f]{64}$/, 'debe ser SHA-256 hexadecimal');
+    assert.ok(!clave.includes(ip), 'no debe exponer la IP en claro');
+    const conOtraSal = await claveRateLimit('otra-sal', ip);
+    assert.notEqual(clave, conOtraSal, 'la sal cambia el hash');
+    const sinSal = await claveRateLimit(undefined, ip);
+    assert.match(sinSal, /^[0-9a-f]{64}$/, 'sin RATE_SALT igual hashea');
 });

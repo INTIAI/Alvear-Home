@@ -131,3 +131,51 @@ test('validación estricta server-side: 422 con errores de campo', async () => {
     assert.ok(Array.isArray(cuerpo.errores) && cuerpo.errores.length >= 2);
     assert.ok(cuerpo.errores.every((e) => typeof e === 'string'));
 });
+
+test('rechaza Origin ajeno (CSRF) sin consumir el envío', async () => {
+    resetearRateLimitMemoria();
+    const r = await onRequest({
+        request: new Request('https://example.test/api/lead', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'cf-connecting-ip': '91.8.1.1',
+                Origin: 'https://evil.example',
+            },
+            body: JSON.stringify(payloadValido()),
+        }),
+        env: ENV,
+    });
+    assert.equal(r.status, 403);
+});
+
+test('exige Content-Type application/json', async () => {
+    resetearRateLimitMemoria();
+    const r = await onRequest({
+        request: new Request('https://example.test/api/lead', {
+            method: 'POST',
+            headers: { 'cf-connecting-ip': '91.8.2.1', 'Content-Type': 'text/plain' },
+            body: JSON.stringify(payloadValido()),
+        }),
+        env: ENV,
+    });
+    assert.equal(r.status, 415);
+});
+
+test('corta por Content-Length antes de leer el cuerpo', async () => {
+    resetearRateLimitMemoria();
+    const cuerpo = JSON.stringify(payloadValido());
+    const r = await onRequest({
+        request: new Request('https://example.test/api/lead', {
+            method: 'POST',
+            headers: {
+                'cf-connecting-ip': '91.8.3.1',
+                'Content-Type': 'application/json',
+                'Content-Length': String(cuerpo.length + 9000),
+            },
+            body: cuerpo,
+        }),
+        env: ENV,
+    });
+    assert.equal(r.status, 413);
+});

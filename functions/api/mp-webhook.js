@@ -96,17 +96,19 @@ export async function onRequest(context) {
 
 
         const { id: paymentId, tipo } = extraerPago(url.searchParams, body);
-        if (env.MP_WEBHOOK_SECRET) {
-            const firmado = await verificarFirmaMP({
-                secreto: env.MP_WEBHOOK_SECRET,
-                header: request.headers.get('x-signature'),
-                dataId: paymentId || '',
-                requestId: request.headers.get('x-request-id') || '',
-            });
-            if (!firmado) {
-                console.warn('mp-webhook: firma inválida rechazada.');
-                return json(403, { ok: false, error: MSG_INVALIDA });
-            }
+        if (!env.MP_WEBHOOK_SECRET) {
+            console.error('mp-webhook: MP_WEBHOOK_SECRET ausente; notificación rechazada (fail-closed).');
+            return json(503, { ok: false, error: MSG_FALLA });
+        }
+        const firmado = await verificarFirmaMP({
+            secreto: env.MP_WEBHOOK_SECRET,
+            header: request.headers.get('x-signature'),
+            dataId: paymentId || '',
+            requestId: request.headers.get('x-request-id') || '',
+        });
+        if (!firmado) {
+            console.warn('mp-webhook: firma inválida rechazada.');
+            return json(403, { ok: false, error: MSG_INVALIDA });
         }
 
 

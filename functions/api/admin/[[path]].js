@@ -1,16 +1,32 @@
-import { chequearRateLimit } from '../../../lib/lead-core.js';
+import { chequearRateLimit, claveRateLimit } from '../../../lib/lead-core.js';
 import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, ipDe } from '../../../lib/api-http.js';
 import * as store from '../../../lib/reservas-store.js';
 import { ESTADOS } from '../../../lib/reservas-core.js';
+import {
+    verificarClave,
+    firmarSesion,
+    verificarSesion,
+    leerCookies,
+    armarCookieSesion,
+    armarCookieBorrado,
+} from '../../../lib/admin-auth.js';
 
-const LIMITE_IP = 30;
+const LIMITE_MUTACION = 30;
+const LIMITE_LECTURA = 120;
 const VENTANA_IP_SEG = 600;
+const MAX_SESION = 43200;
 
 const ESTADOS_VALIDOS = Object.values(ESTADOS);
 
+// La sesión se firma SOLO con SESSION_SECRET. Sin ese secreto no se
+// emiten cookies (falla cerrado); nunca se reutiliza la clave del panel.
+function secretoSesion(env) {
+    if (typeof env.SESSION_SECRET === 'string' && env.SESSION_SECRET.trim()) {
+        return env.SESSION_SECRET.trim();
+    }
+    return '';
+}
 
-// Comparación en tiempo constante: no corta ante la primera diferencia,
-// así no se infiere el token correcto midiendo el tiempo de respuesta.
 const cifrador = new TextEncoder();
 
 function igualdadSegura(a, b) {
@@ -24,48 +40,110 @@ function igualdadSegura(a, b) {
     return dif === 0;
 }
 
-
-// Falla cerrado: si no hay lista cargada, nadie entra por sesión automática.
-function correoAutorizado(env, correo) {
-    if (!correo) return false;
-    const lista = (typeof env.ADMIN_EMAILS === 'string' && env.ADMIN_EMAILS.trim())
-        ? env.ADMIN_EMAILS.split(',').map((c) => c.trim().toLowerCase()).filter(Boolean)
-        : [];
-    return lista.length > 0 && lista.includes(correo.toLowerCase());
-}
-
-
 function quien(env, request) {
-    // Cloudflare Access inyecta este header cuando la ruta está protegida.
-    const acceso = (request.headers.get('cf-access-authenticated-user-email') || '').trim();
-    if (acceso && correoAutorizado(env, acceso)) return acceso;
-    // Fallback simple: Bearer token (también falla cerrado si no está configurado).
+    // No se confía en headers tipo `cf-access-authenticated-user-email`:
+    // Cloudflare Access ya no está delante del panel y cualquiera puede
+    // enviar ese header. La única vía es Bearer ADMIN_TOKEN o la cookie
+    // de sesión firmada con SESSION_SECRET.
     const auth = (request.headers.get('authorization') || '').trim();
     const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
     const esperado = (typeof env.ADMIN_TOKEN === 'string') ? env.ADMIN_TOKEN.trim() : '';
     if (token && esperado && igualdadSegura(token, esperado)) return 'token';
+    const cookies = leerCookies(request);
+    const sesion = cookies['alvear_admin'];
+    const secreto = secretoSesion(env);
+    if (sesion && secreto) {
+        return verificarSesion(sesion, secreto).then((carga) => (carga ? 'sesion' : null));
+    }
     return null;
 }
-
 
 function leerCuerpo(request) {
     return request.json().catch(() => null);
 }
 
+function rangoMes(mes) {
+    const [a, m] = mes.split('-').map(Number);
+    const desde = `${a}-${String(m).padStart(2, '0')}-01`;
+    const hasta = m === 12
+        ? `${a + 1}-01-01`
+        : `${a}-${String(m + 1).padStart(2, '0')}-01`;
+    return { desde, hasta };
+}
 
 export async function onRequest(context) {
     try {
         const { request, env } = context;
-
         const ip = ipDe(request);
-        const rl = await chequearRateLimit(env.RATE_KV, `admin:${ip}`, LIMITE_IP, VENTANA_IP_SEG);
-        if (!rl.permitido) {
-            return json(429, { ok: false, error: MSG_LIMITE }, {
-                'Retry-After': String(VENTANA_IP_SEG),
+        const url = new URL(request.url);
+        const pathname = url.pathname;
+        const partes = pathname.split('/').filter(Boolean);
+        const seccion = partes[2];
+        const id = partes[3];
+        const accion = partes[4];
+
+        const ipClave = await claveRateLimit(env.RATE_SALT, ip);
+        if (seccion === 'login' && request.method === 'POST') {
+            const rl = await chequearRateLimit(env.RATE_KV, `admin-login:${ipClave}`, 5, 900);
+            if (!rl.permitido) {
+                return json(429, { ok: false, error: MSG_LIMITE }, { 'Retry-After': '900' });
+            }
+        } else {
+            const limite = request.method === 'GET' ? LIMITE_LECTURA : LIMITE_MUTACION;
+            const rl = await chequearRateLimit(env.RATE_KV, `admin:${ipClave}`, limite, VENTANA_IP_SEG);
+            if (!rl.permitido) {
+                return json(429, { ok: false, error: MSG_LIMITE }, {
+                    'Retry-After': String(VENTANA_IP_SEG),
+                });
+            }
+        }
+
+        if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(request.method)) {
+            const origin = request.headers.get('origin');
+            if (origin && origin !== url.origin) {
+                return json(403, { ok: false, error: MSG_INVALIDA });
+            }
+            if (!origin) {
+                const auth = request.headers.get('authorization') || '';
+                if (!auth.startsWith('Bearer ')) {
+                    return json(403, { ok: false, error: MSG_INVALIDA });
+                }
+            }
+        }
+
+        if (seccion === 'login' && request.method === 'POST') {
+            const cuerpo = await leerCuerpo(request);
+            const clave = (cuerpo && typeof cuerpo.clave === 'string') ? cuerpo.clave : '';
+            let ok = false;
+            if (typeof env.ADMIN_PASSWORD_HASH === 'string' && env.ADMIN_PASSWORD_HASH.trim()) {
+                ok = await verificarClave(clave, env.ADMIN_PASSWORD_HASH.trim());
+            } else if (typeof env.ADMIN_TOKEN === 'string' && env.ADMIN_TOKEN.trim()) {
+                ok = igualdadSegura(clave, env.ADMIN_TOKEN.trim());
+            }
+            if (!ok) {
+                return json(401, { ok: false, error: 'Clave incorrecta.' });
+            }
+            const secreto = secretoSesion(env);
+            if (!secreto) {
+                return json(503, { ok: false, error: MSG_FALLA });
+            }
+            const ahora = Math.floor(Date.now() / 1000);
+            const token = await firmarSesion(
+                { sub: 'admin', iat: ahora, exp: ahora + MAX_SESION },
+                secreto,
+            );
+            return json(200, { ok: true }, {
+                'Set-Cookie': armarCookieSesion(token, MAX_SESION),
             });
         }
 
-        const quienHace = quien(env, request);
+        if (seccion === 'logout' && request.method === 'POST') {
+            return json(200, { ok: true }, {
+                'Set-Cookie': armarCookieBorrado(),
+            });
+        }
+
+        const quienHace = await quien(env, request);
         if (!quienHace) {
             return json(403, { ok: false, error: MSG_INVALIDA });
         }
@@ -75,22 +153,11 @@ export async function onRequest(context) {
         }
         await store.initEsquema(env.D1);
 
-        const pathname = new URL(request.url).pathname;
-        const partes = pathname.split('/').filter(Boolean);
-        // partes: ['api', 'admin', ...resto]
-        const resto = partes.slice(2);
-        const seccion = resto[0];
-        const id = resto[1];
-        const accion = resto[2];
-
         const ahoraISO = new Date().toISOString();
 
-        // ------------------------------------------------------------
-        // Reservas
-        // ------------------------------------------------------------
         if (seccion === 'reservas') {
             if (request.method === 'GET' && !id) {
-                const params = new URL(request.url).searchParams;
+                const params = url.searchParams;
                 const lista = await store.listarReservas(env.D1, {
                     desde: params.get('desde') || undefined,
                     hasta: params.get('hasta') || undefined,
@@ -117,9 +184,6 @@ export async function onRequest(context) {
             return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'GET, POST' });
         }
 
-        // ------------------------------------------------------------
-        // Tarifas
-        // ------------------------------------------------------------
         if (seccion === 'tarifas') {
             if (request.method === 'GET' && !id) {
                 const lista = await store.listarTarifas(env.D1);
@@ -174,9 +238,6 @@ export async function onRequest(context) {
             return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'GET, POST, PUT, DELETE' });
         }
 
-        // ------------------------------------------------------------
-        // Bloqueos de fechas
-        // ------------------------------------------------------------
         if (seccion === 'bloqueos') {
             if (request.method === 'GET' && !id) {
                 const lista = await store.listarBloqueos(env.D1);
@@ -211,6 +272,18 @@ export async function onRequest(context) {
                 return json(200, { ok: true });
             }
             return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'GET, POST, DELETE' });
+        }
+
+        if (seccion === 'calendario' && request.method === 'GET') {
+            const mes = url.searchParams.get('mes');
+            if (!mes || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
+                return json(400, { ok: false, error: MSG_INVALIDA });
+            }
+            const { desde, hasta } = rangoMes(mes);
+            const reservas = await store.listarReservas(env.D1, { desde, hasta });
+            const todosBloqueos = await store.listarBloqueos(env.D1);
+            const bloqueos = todosBloqueos.filter((b) => b.fecha_desde < hasta && b.fecha_hasta >= desde);
+            return json(200, { ok: true, mes, reservas, bloqueos });
         }
 
         return json(404, { ok: false, error: MSG_INVALIDA });

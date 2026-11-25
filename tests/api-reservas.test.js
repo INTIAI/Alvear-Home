@@ -55,7 +55,9 @@ function instalarFetch() {
 // ------------------------------------------------------------
 // Helpers
 // ------------------------------------------------------------
-function envCon({ d1 = true, mp = true, make = true, secreto } = {}) {
+const SECRETO_WEBHOOK = 'secreto-webhook-test';
+
+function envCon({ d1 = true, mp = true, make = true, secreto = SECRETO_WEBHOOK } = {}) {
     const env = { RATE_KV: undefined };
     if (d1) env.D1 = crearD1();
     if (mp) env.MP_ACCESS_TOKEN = 'token-test';
@@ -79,6 +81,18 @@ const post = (ruta, body, ip, headers = {}) =>
         headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': ip, ...headers },
         body: typeof body === 'string' ? body : JSON.stringify(body),
     });
+
+function getFirmado(ruta, ip, { secreto = SECRETO_WEBHOOK, requestId = 'req-test', ts } = {}) {
+    const dataId = new URL(`https://alvear.test${ruta}`).searchParams.get('data.id') || '';
+    const marca = ts || String(Math.floor(Date.now() / 1000));
+    const hmac = createHmac('sha256', secreto)
+        .update(`id:${dataId};request-id:${requestId};ts:${marca};`)
+        .digest('hex');
+    return get(ruta, ip, {
+        'x-signature': `ts=${marca},v1=${hmac}`,
+        'x-request-id': requestId,
+    });
+}
 
 const payload = (extra = {}) => {
     const checkin = sumarDias(hoyEnNegocio(), 30);
@@ -260,6 +274,58 @@ test('reserve: 405 / 400 / 422 con errores de campo', async () => {
     assert.ok(Array.isArray(d.errores) && d.errores.length > 0);
 });
 
+test('reserve: más de 2 personas se deriva a lead sin tocar la base ni MP', async () => {
+    const env = envCon();
+    await cargarTarifa(env);
+    const r = await reservar({
+        request: post('/api/reserve', payload({ personas: 3 }), 'res-grupo'), env,
+    });
+    assert.equal(r.status, 422);
+    const d = await r.json();
+    assert.equal(d.ok, false);
+    assert.equal(d.codigo, 'grupo');
+    assert.equal(d.fallback, 'lead');
+    assert.ok(d.errores.some((e) => /2 personas/i.test(e)), 'mensaje claro para grupos');
+    assert.equal(fetches.length, 0, 'un grupo no inicia pago');
+});
+
+test('reserve: rechaza Origin ajeno (CSRF)', async () => {
+    const env = envCon();
+    const r = await reservar({
+        request: post('/api/reserve', payload(), 'res-origin', { Origin: 'https://evil.example' }),
+        env,
+    });
+    assert.equal(r.status, 403);
+    assert.equal(fetches.length, 0);
+});
+
+test('reserve: exige Content-Type application/json', async () => {
+    const env = envCon();
+    const sinTipo = new Request('https://alvear.test/api/reserve', {
+        method: 'POST',
+        headers: { 'cf-connecting-ip': 'res-ct', 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload()),
+    });
+    const r = await reservar({ request: sinTipo, env });
+    assert.equal(r.status, 415);
+});
+
+test('reserve: corta por Content-Length antes de leer el cuerpo', async () => {
+    const env = envCon();
+    const cuerpo = JSON.stringify(payload());
+    const gigante = new Request('https://alvear.test/api/reserve', {
+        method: 'POST',
+        headers: {
+            'cf-connecting-ip': 'res-largo',
+            'Content-Type': 'application/json',
+            'Content-Length': String(cuerpo.length + 9000),
+        },
+        body: cuerpo,
+    });
+    const r = await reservar({ request: gigante, env });
+    assert.equal(r.status, 413);
+});
+
 test('reserve honeypot: falso éxito, sin tocar la base ni MP', async () => {
     const env = envCon({ d1: false });
     const r = await reservar({
@@ -425,12 +491,12 @@ test('webhook: 405 en método raro; no-op sin id de pago o sin topic de pago', a
     });
     assert.equal(r405.status, 405);
 
-    const sinId = await webhook({ request: get('/api/mp-webhook?type=payment', 'w-sin'), env });
+    const sinId = await webhook({ request: getFirmado('/api/mp-webhook?type=payment', 'w-sin'), env });
     assert.equal(sinId.status, 200);
     assert.deepEqual(await sinId.json(), { ok: true });
 
     const otroTopic = await webhook({
-        request: get('/api/mp-webhook?type=merchant_order&data.id=55', 'w-otro'), env,
+        request: getFirmado('/api/mp-webhook?type=merchant_order&data.id=55', 'w-otro'), env,
     });
     assert.equal(otroTopic.status, 200);
     assert.equal(fetches.length, 0, 'sin consultas');
@@ -438,14 +504,14 @@ test('webhook: 405 en método raro; no-op sin id de pago o sin topic de pago', a
 
 test('webhook sin configuración de pagos: no-op inocuo', async () => {
     const env = envCon({ mp: false });
-    const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=999', 'w-sinmp'), env });
+    const r = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=999', 'w-sinmp'), env });
     assert.equal(r.status, 200);
     assert.equal(fetches.length, 0);
 });
 
 test('webhook con id inexistente en MP: no-op (id inventado)', async () => {
     const env = envCon(); // pagoMP = null → 404
-    const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=404404', 'w-404'), env });
+    const r = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=404404', 'w-404'), env });
     assert.equal(r.status, 200);
     assert.equal(fetches.filter((f) => f.url.includes('/v1/payments/')).length, 1, 'sí se re-consultó a MP');
 });
@@ -462,7 +528,7 @@ test('webhook aprobado: pasa a pagada, dispara UN email y es idempotente', async
         currency_id: 'ARS',
     };
 
-    const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=987654', 'w-apr'), env });
+    const r = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=987654', 'w-apr'), env });
     assert.equal(r.status, 200);
     const fila = await store.obtenerPorId(env.D1, 'res-aprob');
     assert.equal(fila.estado, ESTADOS.PAGADA);
@@ -489,7 +555,7 @@ test('webhook aprobado: pasa a pagada, dispara UN email y es idempotente', async
     assert.match(cuerpoMail.reserva.importe_total_fmt, /500[.\s]?000/);
 
     // MP reintenta la notificación: no se duplica el email
-    const r2 = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=987654', 'w-apr2'), env });
+    const r2 = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=987654', 'w-apr2'), env });
     assert.equal(r2.status, 200);
     assert.equal(fetches.filter((f) => f.url.includes('make.example')).length, 1, 'email único');
 });
@@ -500,7 +566,7 @@ test('webhook pendiente: extiende el bloqueo 48 h y guarda el payment id', async
     await store.crearReserva(env.D1, reservaEjemplo({ id: 'res-pend', idempotency_key: 'kw-2' }));
     pagoMP = { status: 'pending', external_reference: 'res-pend', preference_id: 'pref_p', transaction_amount: 100000, currency_id: 'ARS' };
 
-    const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=111222', 'w-pen'), env });
+    const r = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=111222', 'w-pen'), env });
     assert.equal(r.status, 200);
     const fila = await store.obtenerPorId(env.D1, 'res-pend');
     assert.equal(fila.estado, ESTADOS.PENDIENTE, 'sigue esperando');
@@ -516,7 +582,7 @@ test('webhook rechazado: libera las fechas (expirada)', async () => {
     await store.crearReserva(env.D1, reservaEjemplo({ id: 'res-rech', idempotency_key: 'kw-3' }));
     pagoMP = { status: 'rejected', external_reference: 'res-rech', preference_id: 'pref_r', transaction_amount: 100000, currency_id: 'ARS' };
 
-    const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=333444', 'w-rech'), env });
+    const r = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=333444', 'w-rech'), env });
     assert.equal(r.status, 200);
     const fila = await store.obtenerPorId(env.D1, 'res-rech');
     assert.equal(fila.estado, ESTADOS.EXPIRADA);
@@ -534,7 +600,7 @@ test('webhook devuelto (refunded): cancela la reserva pagada', async () => {
     }));
     pagoMP = { status: 'refunded', external_reference: 'res-dev', preference_id: 'pref_d', transaction_amount: 100000, currency_id: 'ARS' };
 
-    const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=555666', 'w-dev'), env });
+    const r = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=555666', 'w-dev'), env });
     assert.equal(r.status, 200);
     assert.equal((await store.obtenerPorId(env.D1, 'res-dev')).estado, ESTADOS.CANCELADA);
 });
@@ -548,7 +614,7 @@ test('webhook con conflicto de disponibilidad: NO pasa a pagada (resolución man
     }));
     pagoMP = { status: 'approved', external_reference: 'res-c1', preference_id: 'pref_c', transaction_amount: 100000, currency_id: 'ARS' };
 
-    const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=777888', 'w-conf'), env });
+    const r = await webhook({ request: getFirmado('/api/mp-webhook?type=payment&data.id=777888', 'w-conf'), env });
     assert.equal(r.status, 200);
     const fila = await store.obtenerPorId(env.D1, 'res-c1');
     assert.equal(fila.estado, ESTADOS.PENDIENTE, 'no se puebla encima de la otra pagada');
@@ -600,15 +666,16 @@ test('webhook con secreto: exige firma válida (403 si no coincide)', async () =
     assert.equal((await store.obtenerPorId(env.D1, 'res-firm')).estado, ESTADOS.PAGADA);
 });
 
-test('webhook sin secreto configurado: procesa sin exigir firma', async () => {
-    const env = envCon();
+test('webhook sin secreto configurado: rechaza (fail-closed) y no procesa', async () => {
+    const env = envCon({ secreto: null });
     await store.initEsquema(env.D1);
     await store.crearReserva(env.D1, reservaEjemplo({ id: 'res-sf', idempotency_key: 'kw-8' }));
     pagoMP = { status: 'approved', external_reference: 'res-sf', preference_id: 'pref_sf', transaction_amount: 100000, currency_id: 'ARS' };
 
     const r = await webhook({ request: get('/api/mp-webhook?type=payment&data.id=990011', 'w-sf'), env });
-    assert.equal(r.status, 200);
-    assert.equal((await store.obtenerPorId(env.D1, 'res-sf')).estado, ESTADOS.PAGADA);
+    assert.equal(r.status, 503);
+    assert.equal((await store.obtenerPorId(env.D1, 'res-sf')).estado, ESTADOS.PENDIENTE, 'no se marca como pagada');
+    assert.equal(fetches.filter((f) => f.url.includes('/v1/payments/')).length, 0, 'no consulta a MP');
 });
 
 test('las respuestas de los endpoints de reservas jamás exponen tecnología', async () => {
@@ -617,7 +684,7 @@ test('las respuestas de los endpoints de reservas jamás exponen tecnología', a
         ['availability sin base', await disponibilidad({ request: get('/api/availability?checkin=2026-12-10&checkout=2026-12-15', 'tec-1'), env })],
         ['reserve sin base', await reservar({ request: post('/api/reserve', payload(), 'tec-2'), env })],
         ['reserve inválido', await reservar({ request: post('/api/reserve', { nombre: '123' }, 'tec-3'), env })],
-        ['webhook no-op', await webhook({ request: get('/api/mp-webhook?type=payment', 'tec-4'), env })],
+        ['webhook no-op', await webhook({ request: getFirmado('/api/mp-webhook?type=payment', 'tec-4'), env })],
     ];
     for (const [descripcion, r] of casos) {
         const texto = await r.text();
@@ -732,36 +799,18 @@ test('panel admin: cambiar estado de una reserva inexistente → 404', async () 
     assert.equal(r.status, 404);
 });
 
-test('panel admin: sin ADMIN_EMAILS no entra nadie por sesión automática (falla cerrado)', async () => {
-    const env = adminEnv();
-    const r = await admin({
-        request: get('/api/admin/reservas', '10.0.0.7', {
-            'cf-access-authenticated-user-email': 'duena@ejemplo.com',
-        }),
-        env,
-    });
-    assert.equal(r.status, 403, 'lista vacía → nadie entra por el header de sesión');
-});
-
-test('panel admin: la sesión automática solo deja los correos de la lista', async () => {
+test('panel admin: el header de Cloudflare Access se ignora aunque el correo esté en ADMIN_EMAILS', async () => {
     const env = adminEnv();
     env.ADMIN_EMAILS = 'duena@alvear.test,  equipo@alvear.test';
-
-    const dentro = await admin({
-        request: get('/api/admin/reservas', '10.0.0.8', {
-            'cf-access-authenticated-user-email': 'Equipo@Alvear.test',
-        }),
-        env,
-    });
-    assert.equal(dentro.status, 200, 'correo de la lista (mayúsculas distintas) → 200');
-
-    const fuera = await admin({
-        request: get('/api/admin/reservas', '10.0.0.9', {
-            'cf-access-authenticated-user-email': 'intruso@ejemplo.com',
-        }),
-        env,
-    });
-    assert.equal(fuera.status, 403, 'correo ajeno → 403');
+    for (const [i, correo] of ['equipo@alvear.test', 'intruso@ejemplo.com'].entries()) {
+        const r = await admin({
+            request: get('/api/admin/reservas', `10.0.0.${7 + i}`, {
+                'cf-access-authenticated-user-email': correo,
+            }),
+            env,
+        });
+        assert.equal(r.status, 403, `el header manipulable no autentica (${correo})`);
+    }
 });
 
 test('panel admin: el token se compara completo (prefijos y longitudes distintas no valen)', async () => {

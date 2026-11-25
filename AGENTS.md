@@ -43,7 +43,8 @@ These fail in non-obvious ways when you edit markup:
 
 ## Secrets
 
-- `.dev.vars` (gitignored) sostiene `MAKE_WEBHOOK_URL`, `MAKE_WEBHOOK_TOKEN` y `RATE_SALT` para el dev local; en producción van como Secrets del dashboard de Cloudflare Pages. `wrangler.toml` NO contiene secretos (solo placeholders comentados). Never copy them into client code or HTML — tests scan for leaks.
+- `.dev.vars` (gitignored) sostiene los secretos para el dev local; en producción van como Secrets del dashboard de Cloudflare Pages. `wrangler.toml` NO contiene secretos (solo placeholders comentados). Never copy them into client code or HTML — tests scan for leaks.
+- Panel `/admin`: se autentica con `ADMIN_PASSWORD_HASH` (PBKDF2, generar con `npm run admin:hash -- "clave"`) y `SESSION_SECRET` (firmar cookies, generar con `node scripts/gen-secret.mjs`). `ADMIN_TOKEN` queda solo para automatizaciones Bearer. El header `cf-access-authenticated-user-email` se ignora a propósito: Cloudflare Access ya no está delante del panel.
 
 ## Other notes
 
