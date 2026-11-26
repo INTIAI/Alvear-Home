@@ -1,5 +1,7 @@
 # 🌿 Alvear Home Colón — Ecosistema Digital & Orquestación de Reservas
 
+**Sitio en producción:** https://alvear-home.pages.dev
+
 Este repositorio contiene la arquitectura, el código fuente y la lógica de integración backend de la plataforma oficial para **Alvear Home Colón**. Desarrollado bajo los estándares de ingeniería de software, ciberseguridad y automatización cognitiva de **INTI AI**.
 
 El proyecto trasciende la clásica *Landing Page* estática para convertirse en un **motor de captación orquestado**, combinando desarrollo nativo de alto rendimiento (Zero-Dependencies) con principios de Neuroventas y enrutamiento asíncrono de datos.
