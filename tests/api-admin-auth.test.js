@@ -4,6 +4,7 @@ import { createHmac } from 'node:crypto';
 
 import { onRequest as admin } from '../functions/api/admin/[[path]].js';
 import { pbkdf2Sync, randomBytes } from 'node:crypto';
+import { PBKDF2_ITERACIONES } from '../lib/admin-auth.js';
 import { crearD1 } from './helpers/sqlite-d1.js';
 import { resetearRateLimitMemoria } from '../lib/lead-core.js';
 
@@ -16,8 +17,8 @@ function envCon() {
 
 function hashDe(clave) {
     const salt = randomBytes(16);
-    const hash = pbkdf2Sync(clave, salt, 210000, 32, 'sha256');
-    return `pbkdf2$210000$${salt.toString('hex')}$${hash.toString('hex')}`;
+    const hash = pbkdf2Sync(clave, salt, PBKDF2_ITERACIONES, 32, 'sha256');
+    return `pbkdf2$${PBKDF2_ITERACIONES}$${salt.toString('hex')}$${hash.toString('hex')}`;
 }
 
 function get(ruta, ip, headers = {}) {
@@ -145,12 +146,30 @@ test('admin auth: hash PBKDF2 funciona como clave', async () => {
     resetearRateLimitMemoria();
     const env = envCon();
     const salt = randomBytes(16);
-    const hash = pbkdf2Sync('clave-hash', salt, 210000, 32, 'sha256');
-    env.ADMIN_PASSWORD_HASH = `pbkdf2$210000$${salt.toString('hex')}$${hash.toString('hex')}`;
+    const hash = pbkdf2Sync('clave-hash', salt, PBKDF2_ITERACIONES, 32, 'sha256');
+    env.ADMIN_PASSWORD_HASH = `pbkdf2$${PBKDF2_ITERACIONES}$${salt.toString('hex')}$${hash.toString('hex')}`;
     const ok = await admin({ request: post('/api/admin/login', { clave: 'clave-hash' }, '10.1.0.8'), env });
     assert.equal(ok.status, 200);
     const mal = await admin({ request: post('/api/admin/login', { clave: 'otra' }, '10.1.0.9'), env });
     assert.equal(mal.status, 401);
+});
+
+test('admin auth: hash con más iteraciones que el límite de Workers devuelve 401, no 500', async () => {
+    resetearRateLimitMemoria();
+    const env = envCon();
+    const salt = randomBytes(16);
+    // 210.000 es el valor que usábamos antes; Workers lo rechaza al derivar.
+    const hash = pbkdf2Sync('clave-vieja', salt, 210000, 32, 'sha256');
+    env.ADMIN_PASSWORD_HASH = `pbkdf2$210000$${salt.toString('hex')}$${hash.toString('hex')}`;
+    const r = await admin({ request: post('/api/admin/login', { clave: 'clave-vieja' }, '10.1.0.13'), env });
+    assert.equal(r.status, 401);
+});
+
+test('admin auth: generarHashClave respeta el límite de PBKDF2 de Workers', async () => {
+    const { generarHashClave } = await import('../lib/admin-auth.js');
+    const almacenado = await generarHashClave('clave-de-prueba');
+    assert.ok(almacenado.startsWith(`pbkdf2$${PBKDF2_ITERACIONES}$`));
+    assert.equal(almacenado.split('$').length, 4);
 });
 
 test('admin auth: logout borra la cookie', async () => {

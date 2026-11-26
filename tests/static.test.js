@@ -56,6 +56,15 @@ test('index.html: consentimiento + honeypot + links legales presentes', async ()
     assert.ok(html.includes('href="terminos.html"'), 'falta link a términos');
 });
 
+test('index.html: sin barra de scroll en el hero y footer manual intacto', async () => {
+    const html = await leer('index.html');
+    assert.ok(!html.includes('hero-scroll'), 'la barra gris del hero volvió a aparecer');
+    assert.ok(
+        html.includes('<p class="pie-datos">Colón, Entre Ríos, Argentina · Refugio privado</p>'),
+        'se modificó la línea de datos del footer',
+    );
+});
+
 test('sin manejadores de eventos inline (onclick= etc.)', async () => {
     for (const archivo of ['index.html', 'admin.html', 'privacidad.html', 'terminos.html']) {
         const html = await leer(archivo);
