@@ -313,6 +313,10 @@ body {
     color: var(--tinta-suave);
 }
 
+.preview-temporada {
+    margin-top: 8px;
+}
+
 /* ---------- tablas ---------- */
 
 .scroll {

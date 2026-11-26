@@ -6,6 +6,7 @@ const panelEl = document.getElementById('panel');
 const claveInput = document.getElementById('acceso-clave');
 const sesionEl = document.getElementById('sesion-estado');
 const salirEl = document.getElementById('btn-salir');
+let tarifasCargadas = [];
 
 const pintarSesion = (dentro) => {
     sesionEl.textContent = dentro ? 'Sesión iniciada' : 'Sin sesión';
@@ -185,6 +186,7 @@ const cargarTarifas = async () => {
     if (!datos.ok) { aviso('No se pudieron cargar las tarifas.', 'err'); return; }
 
     const lista = datos.tarifas || [];
+    tarifasCargadas = lista;
     const cuerpo = document.getElementById('cuerpo-tarifas');
     cuerpo.textContent = '';
     for (const t of lista) {
@@ -202,6 +204,7 @@ const cargarTarifas = async () => {
         cuerpo.appendChild(tr);
     }
     if (!lista.length) cuerpo.appendChild(filaVacia('tabla-tarifas', 'Sin tarifas cargadas.'));
+    actualizarPreviewTemporada();
 };
 
 const cargarBloqueos = async () => {
@@ -377,6 +380,28 @@ document.getElementById('btn-guardar-tarifa').addEventListener('click', async ()
     await cargarTarifas();
     await cargarCalendario(mesActual);
 });
+
+// Previsualización de temporada según fechas ingresadas
+function actualizarPreviewTemporada() {
+    const desde = document.getElementById('tf-desde').value;
+    const hasta = document.getElementById('tf-hasta').value;
+    const el = document.getElementById('preview-temporada');
+    if (!desde || !hasta || !el) return;
+    let matched = null;
+    for (const t of tarifasCargadas) {
+        if (t.activa && desde >= t.fecha_desde && hasta <= t.fecha_hasta) {
+            matched = t;
+            break;
+        }
+    }
+    if (matched) {
+        el.textContent = 'Temporada detectada: ' + matched.id + ' ($' + matched.precio_noche + '/noche, mín. ' + matched.noches_minimas + ' noches, seña ' + matched.pct_sena + '%)';
+    } else {
+        el.textContent = 'No hay tarifa que cubra ese rango completo (se usará la baja por defecto).';
+    }
+}
+document.getElementById('tf-desde').addEventListener('change', actualizarPreviewTemporada);
+document.getElementById('tf-hasta').addEventListener('change', actualizarPreviewTemporada);
 
 document.getElementById('btn-guardar-bloqueo').addEventListener('click', async () => {
     const cuerpo = {
