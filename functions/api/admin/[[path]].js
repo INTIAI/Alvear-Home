@@ -71,6 +71,73 @@ function rangoMes(mes) {
     return { desde, hasta };
 }
 
+function esFechaISO(valor) {
+    if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+    const [y, m, d] = valor.split('-').map(Number);
+    const dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function enteroEnRango(valor, min, max) {
+    return Number.isInteger(valor) && valor >= min && valor <= max;
+}
+
+// Devuelve un mensaje de error o null. `parcial` permite editar campos
+// sueltos, pero si se toca una fecha se exige el rango completo para
+// no guardar combinaciones inválidas.
+function validarTarifa(cuerpo, { parcial = false } = {}) {
+    if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return 'Datos de tarifa inválidos.';
+    }
+    const tieneDesde = cuerpo.fecha_desde !== undefined;
+    const tieneHasta = cuerpo.fecha_hasta !== undefined;
+    if ((!parcial && (!tieneDesde || !tieneHasta)) || (tieneDesde !== tieneHasta)) {
+        return 'Indicá la fecha de inicio y la de fin.';
+    }
+    if (tieneDesde && !esFechaISO(cuerpo.fecha_desde)) return 'La fecha de inicio no es válida.';
+    if (tieneHasta && !esFechaISO(cuerpo.fecha_hasta)) return 'La fecha de fin no es válida.';
+    if (tieneDesde && tieneHasta && cuerpo.fecha_desde >= cuerpo.fecha_hasta) {
+        return 'La fecha de fin debe ser posterior a la de inicio.';
+    }
+    if (!parcial || cuerpo.precio_noche !== undefined) {
+        if (!enteroEnRango(cuerpo.precio_noche, 1, 100_000_000)) {
+            return 'El precio por noche debe ser un entero positivo.';
+        }
+    }
+    if (!parcial || cuerpo.noches_minimas !== undefined) {
+        if (!enteroEnRango(Number(cuerpo.noches_minimas ?? 1), 1, 60)) {
+            return 'Las noches mínimas deben ser un entero entre 1 y 60.';
+        }
+    }
+    if (!parcial || cuerpo.pct_sena !== undefined) {
+        if (!enteroEnRango(Number(cuerpo.pct_sena ?? 30), 1, 100)) {
+            return 'El porcentaje de seña debe estar entre 1 y 100.';
+        }
+    }
+    if (!parcial || cuerpo.prioridad !== undefined) {
+        if (!enteroEnRango(Number(cuerpo.prioridad ?? 0), 0, 10)) {
+            return 'La prioridad debe ser un entero entre 0 y 10.';
+        }
+    }
+    if (cuerpo.activa !== undefined && ![0, 1].includes(Number(cuerpo.activa))) {
+        return 'El campo activa debe ser 0 o 1.';
+    }
+    return null;
+}
+
+function validarRangoFechas(cuerpo) {
+    if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return 'Datos inválidos.';
+    }
+    if (!esFechaISO(cuerpo.fecha_desde) || !esFechaISO(cuerpo.fecha_hasta)) {
+        return 'Las fechas no son válidas.';
+    }
+    if (cuerpo.fecha_desde >= cuerpo.fecha_hasta) {
+        return 'La fecha de fin debe ser posterior a la de inicio.';
+    }
+    return null;
+}
+
 export async function onRequest(context) {
     try {
         const { request, env } = context;
@@ -133,13 +200,15 @@ export async function onRequest(context) {
                 secreto,
             );
             return json(200, { ok: true }, {
-                'Set-Cookie': armarCookieSesion(token, MAX_SESION),
+                'Set-Cookie': armarCookieSesion(token, MAX_SESION, {
+                    secure: url.protocol === 'https:',
+                }),
             });
         }
 
         if (seccion === 'logout' && request.method === 'POST') {
             return json(200, { ok: true }, {
-                'Set-Cookie': armarCookieBorrado(),
+                'Set-Cookie': armarCookieBorrado({ secure: url.protocol === 'https:' }),
             });
         }
 
@@ -191,18 +260,16 @@ export async function onRequest(context) {
             }
             if (request.method === 'POST' && !id) {
                 const cuerpo = await leerCuerpo(request);
-                if (!cuerpo || !cuerpo.fecha_desde || !cuerpo.fecha_hasta
-                    || typeof cuerpo.precio_noche !== 'number') {
-                    return json(422, { ok: false, error: 'Datos de tarifa incompletos.' });
-                }
+                const error = validarTarifa(cuerpo);
+                if (error) return json(422, { ok: false, error });
                 const tarifa = {
                     id: cuerpo.id || `t-${Date.now()}`,
                     fecha_desde: cuerpo.fecha_desde,
                     fecha_hasta: cuerpo.fecha_hasta,
                     precio_noche: cuerpo.precio_noche,
-                    noches_minimas: Number(cuerpo.noches_minimas) || 1,
-                    pct_sena: Number(cuerpo.pct_sena) || 30,
-                    prioridad: Number(cuerpo.prioridad) || 0,
+                    noches_minimas: Number(cuerpo.noches_minimas ?? 1),
+                    pct_sena: Number(cuerpo.pct_sena ?? 30),
+                    prioridad: Number(cuerpo.prioridad ?? 0),
                     activa: cuerpo.activa !== undefined ? Number(cuerpo.activa) : 1,
                     creado_en: ahoraISO,
                 };
@@ -219,11 +286,14 @@ export async function onRequest(context) {
             }
             if (id && request.method === 'PUT') {
                 const cuerpo = await leerCuerpo(request);
+                const error = validarTarifa(cuerpo, { parcial: true });
+                if (error) return json(422, { ok: false, error });
                 const cambios = {};
-                if (cuerpo.precio_noche !== undefined) cambios.precio_noche = cuerpo.precio_noche;
-                if (cuerpo.noches_minimas !== undefined) cambios.noches_minimas = cuerpo.noches_minimas;
-                if (cuerpo.pct_sena !== undefined) cambios.pct_sena = cuerpo.pct_sena;
-                if (cuerpo.activa !== undefined) cambios.activa = cuerpo.activa;
+                if (cuerpo.precio_noche !== undefined) cambios.precio_noche = Number(cuerpo.precio_noche);
+                if (cuerpo.noches_minimas !== undefined) cambios.noches_minimas = Number(cuerpo.noches_minimas);
+                if (cuerpo.pct_sena !== undefined) cambios.pct_sena = Number(cuerpo.pct_sena);
+                if (cuerpo.prioridad !== undefined) cambios.prioridad = Number(cuerpo.prioridad);
+                if (cuerpo.activa !== undefined) cambios.activa = Number(cuerpo.activa);
                 if (cuerpo.fecha_desde !== undefined) cambios.fecha_desde = cuerpo.fecha_desde;
                 if (cuerpo.fecha_hasta !== undefined) cambios.fecha_hasta = cuerpo.fecha_hasta;
                 const cambios_ = await store.actualizarTarifa(env.D1, { id, cambios, ahoraISO });
@@ -245,14 +315,13 @@ export async function onRequest(context) {
             }
             if (request.method === 'POST' && !id) {
                 const cuerpo = await leerCuerpo(request);
-                if (!cuerpo || !cuerpo.fecha_desde || !cuerpo.fecha_hasta) {
-                    return json(422, { ok: false, error: 'Fechas de bloqueo incompletas.' });
-                }
+                const error = validarRangoFechas(cuerpo);
+                if (error) return json(422, { ok: false, error });
                 const bloqueo = {
                     id: cuerpo.id || `b-${Date.now()}`,
                     fecha_desde: cuerpo.fecha_desde,
                     fecha_hasta: cuerpo.fecha_hasta,
-                    motivo: cuerpo.motivo || '',
+                    motivo: typeof cuerpo.motivo === 'string' ? cuerpo.motivo.trim().slice(0, 120) : '',
                     creado_en: ahoraISO,
                 };
                 try {

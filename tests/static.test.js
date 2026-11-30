@@ -372,3 +372,19 @@ test('los tests nuevos de reservas están en la lista explícita de npm test', a
     assert.ok(pkg.scripts.check.includes('lib/reservas-store.js'), 'check no cubre el store');
     assert.ok(pkg.scripts.check.includes('functions/api/reserve.js'), 'check no cubre reserve');
 });
+
+test('css/experiencia.css: los breakpoints van después de las reglas base', async () => {
+    const css = await leer('css/experiencia.css');
+    const baseBienvenida = css.indexOf('.bienvenida {');
+    const baseComodidades = css.indexOf('.comodidades-grid {');
+    const media950 = css.indexOf('@media (max-width: 950px)');
+    const media650 = css.indexOf('@media (max-width: 650px)');
+
+    assert.ok(baseBienvenida >= 0, 'no se encontró la regla base .bienvenida');
+    assert.ok(media950 > baseBienvenida,
+        'el breakpoint de 950px debe ir después de .bienvenida (si no, el layout de 2 columnas pisa al móvil)');
+    assert.ok(media950 > baseComodidades,
+        'el breakpoint de 950px debe ir después de .comodidades-grid');
+    assert.ok(media650 > baseBienvenida,
+        'el breakpoint de 650px debe ir después de .bienvenida');
+});

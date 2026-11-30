@@ -60,6 +60,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('form-reserva-inteligente');
     const inputCheckin = document.getElementById('checkin');
     const inputCheckout = document.getElementById('checkout');
+    const contadorNoches = document.getElementById('contador-noches');
     
 
     const seccionPresupuesto = document.getElementById('seccion-presupuesto');
@@ -143,6 +144,104 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             return { ok: true };
         };
+
+        // Resumen orientativo antes de pagar: noches, temporada, total y seña.
+        // Usa /api/tarifas (misma prioridad que el servidor); el importe final
+        // siempre lo confirma /api/reserve.
+        let tarifasPublicas = [];
+
+        const moneda = (monto) => '$' + Number(monto).toLocaleString('es-AR');
+
+        const temporadaLabel = (id) => {
+            const raw = String(id || '');
+            if (/^especial/i.test(raw)) return 'temporada especial';
+            if (/^alta/i.test(raw)) return 'temporada alta';
+            if (/^media/i.test(raw)) return 'temporada media';
+            if (/^baja/i.test(raw)) return 'temporada baja';
+            return 'tarifa';
+        };
+
+        const pintarResumen = (noches, texto) => {
+            if (!contadorNoches) return;
+            contadorNoches.textContent = '';
+            const strong = document.createElement('strong');
+            strong.textContent = String(noches);
+            contadorNoches.appendChild(strong);
+            contadorNoches.appendChild(document.createTextNode(' ' + texto));
+            contadorNoches.classList.remove('oculto');
+            contadorNoches.classList.add('visible');
+        };
+
+        const ocultarResumen = () => {
+            if (!contadorNoches) return;
+            contadorNoches.classList.add('oculto');
+            contadorNoches.classList.remove('visible');
+            contadorNoches.textContent = '';
+        };
+
+        const actualizarResumen = () => {
+            const desde = inputCheckin.value;
+            const hasta = inputCheckout.value;
+            if (!desde || !hasta || hasta <= desde) {
+                ocultarResumen();
+                return;
+            }
+            const noches = Math.round(
+                (Date.parse(hasta + 'T00:00:00') - Date.parse(desde + 'T00:00:00')) / 86400000,
+            );
+            if (noches <= 0) {
+                ocultarResumen();
+                return;
+            }
+
+            let elegida = null;
+            for (const t of tarifasPublicas) {
+                if (desde >= t.fecha_desde && hasta <= t.fecha_hasta) {
+                    if (!elegida || Number(t.prioridad) > Number(elegida.prioridad)) elegida = t;
+                }
+            }
+
+            if (!elegida) {
+                const cruza = tarifasPublicas.some(
+                    (t) => t.fecha_desde < hasta && t.fecha_hasta > desde,
+                );
+                pintarResumen(noches, cruza
+                    ? 'noches · el rango cruza temporadas: te cotizamos a mano por WhatsApp.'
+                    : 'noches · sin tarifa online para estas fechas: consultanos por WhatsApp.');
+                return;
+            }
+
+            const total = Number(elegida.precio_noche) * noches;
+            const sena = Math.round(total * Number(elegida.pct_sena) / 100);
+            const minimo = Number(elegida.noches_minimas) || 1;
+            if (noches < minimo) {
+                pintarResumen(noches, `noches · ${temporadaLabel(elegida.id)} · mínimo ${minimo} noches.`);
+                return;
+            }
+            pintarResumen(noches,
+                `noches · ${temporadaLabel(elegida.id)} · total estimado ${moneda(total)} · `
+                + `seña ${elegida.pct_sena}% (${moneda(sena)})`);
+        };
+
+        const cargarTarifasPublicas = async () => {
+            try {
+                const respuesta = await fetch('/api/tarifas', {
+                    headers: { Accept: 'application/json' },
+                });
+                if (!respuesta.ok) return;
+                const datos = await respuesta.json();
+                if (Array.isArray(datos.tarifas)) {
+                    tarifasPublicas = datos.tarifas;
+                    actualizarResumen();
+                }
+            } catch {
+                // Sin tarifas públicas el flujo de consulta/reserva sigue igual.
+            }
+        };
+
+        inputCheckin.addEventListener('change', actualizarResumen);
+        inputCheckout.addEventListener('change', actualizarResumen);
+        cargarTarifasPublicas();
 
         inputCheckin.addEventListener('change', () => {
             ocultarError(errorFechas);

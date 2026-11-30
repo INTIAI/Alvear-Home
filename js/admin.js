@@ -7,6 +7,7 @@ const claveInput = document.getElementById('acceso-clave');
 const sesionEl = document.getElementById('sesion-estado');
 const salirEl = document.getElementById('btn-salir');
 let tarifasCargadas = [];
+let tarifaEnEdicion = '';
 
 const pintarSesion = (dentro) => {
     sesionEl.textContent = dentro ? 'Sesión iniciada' : 'Sin sesión';
@@ -197,9 +198,11 @@ const cargarTarifas = async () => {
         tr.appendChild(celda(formatear(t.precio_noche)));
         tr.appendChild(celda(t.noches_minimas));
         tr.appendChild(celda(t.pct_sena + '%'));
+        tr.appendChild(celda(t.prioridad));
         tr.appendChild(celda(Number(t.activa) ? 'Sí' : 'No'));
         const td = document.createElement('td');
-        td.appendChild(boton('Eliminar', 'eliminar', t.id, 'eliminar-tarifa'));
+        td.appendChild(boton('Editar', '', t.id, 'editar-tarifa'));
+        conEspacio(td, boton('Eliminar', 'eliminar', t.id, 'eliminar-tarifa'));
         tr.appendChild(td);
         cuerpo.appendChild(tr);
     }
@@ -294,12 +297,11 @@ const renderCalendario = (mes, reservas, bloqueos) => {
     const bloqueadoPor = new Map();
     for (const b of bloqueos) {
         let cur = b.fecha_desde;
-        while (cur <= b.fecha_hasta) {
+        while (cur < b.fecha_hasta) {
             bloqueadoPor.set(cur, b);
             const [y, mo, d] = cur.split('-').map(Number);
             const nd = new Date(Date.UTC(y, mo - 1, d + 1));
             cur = nd.toISOString().slice(0, 10);
-            if (cur > b.fecha_hasta) break;
         }
     }
 
@@ -356,50 +358,130 @@ const cargarTodo = () => Promise.all([
     cargarReservas(), cargarTarifas(), cargarBloqueos(), cargarCalendario(mesActual),
 ]).catch((e) => aviso('Error cargando el panel: ' + e.message, 'err'));
 
+const limpiarFormularioTarifa = () => {
+    tarifaEnEdicion = '';
+    ['tf-id', 'tf-desde', 'tf-hasta', 'tf-precio', 'tf-prioridad'].forEach((k) => {
+        const el = document.getElementById(k);
+        if (el) el.value = '';
+    });
+    const idEl = document.getElementById('tf-id');
+    if (idEl) idEl.readOnly = false;
+    const guardar = document.getElementById('btn-guardar-tarifa');
+    if (guardar) guardar.textContent = 'Guardar tarifa';
+    const cancelar = document.getElementById('btn-cancelar-edicion');
+    if (cancelar) cancelar.classList.add('oculto');
+    actualizarPreviewTemporada();
+};
+
+const editarTarifa = (id) => {
+    const t = tarifasCargadas.find((x) => x.id === id);
+    if (!t) return;
+    tarifaEnEdicion = id;
+    document.getElementById('tf-id').value = t.id;
+    document.getElementById('tf-id').readOnly = true;
+    document.getElementById('tf-desde').value = t.fecha_desde;
+    document.getElementById('tf-hasta').value = t.fecha_hasta;
+    document.getElementById('tf-precio').value = String(t.precio_noche);
+    document.getElementById('tf-min').value = String(t.noches_minimas);
+    document.getElementById('tf-pct').value = String(t.pct_sena);
+    document.getElementById('tf-prioridad').value = String(t.prioridad);
+    document.getElementById('tf-activa').value = String(Number(t.activa) ? 1 : 0);
+    const guardar = document.getElementById('btn-guardar-tarifa');
+    if (guardar) guardar.textContent = 'Actualizar tarifa';
+    const cancelar = document.getElementById('btn-cancelar-edicion');
+    if (cancelar) cancelar.classList.remove('oculto');
+    actualizarPreviewTemporada();
+    document.getElementById('tf-desde').focus();
+};
+
 document.getElementById('btn-guardar-tarifa').addEventListener('click', async () => {
+    const id = document.getElementById('tf-id').value.trim();
     const cuerpo = {
-        id: document.getElementById('tf-id').value.trim(),
+        id,
         fecha_desde: document.getElementById('tf-desde').value,
         fecha_hasta: document.getElementById('tf-hasta').value,
         precio_noche: Number(document.getElementById('tf-precio').value),
         noches_minimas: Number(document.getElementById('tf-min').value) || 1,
         pct_sena: Number(document.getElementById('tf-pct').value) || 30,
+        prioridad: Number(document.getElementById('tf-prioridad').value) || 0,
         activa: Number(document.getElementById('tf-activa').value),
     };
     if (!cuerpo.id || !cuerpo.fecha_desde || !cuerpo.fecha_hasta || !cuerpo.precio_noche) {
         aviso('Completá id, fechas y precio.', 'err');
         return;
     }
-    const { status, datos } = await pedirJSON('/tarifas', cuerpo);
+    const enEdicion = Boolean(tarifaEnEdicion);
+    const ruta = enEdicion ? '/tarifas/' + encodeURIComponent(tarifaEnEdicion) : '/tarifas';
+    const metodo = enEdicion ? 'PUT' : 'POST';
+    const { status, datos } = await pedirJSON(ruta, cuerpo, metodo);
     if (status === 401 || status === 403) { await verificarAcceso(); return; }
     if (!datos.ok) { aviso(datos.error || 'No se pudo guardar la tarifa.', 'err'); return; }
-    aviso('Tarifa guardada.');
-    ['tf-id', 'tf-desde', 'tf-hasta', 'tf-precio'].forEach((k) => {
-        document.getElementById(k).value = '';
-    });
+    aviso(enEdicion ? 'Tarifa actualizada.' : 'Tarifa guardada.');
+    limpiarFormularioTarifa();
     await cargarTarifas();
     await cargarCalendario(mesActual);
 });
 
-// Previsualización de temporada según fechas ingresadas
+const btnCancelarEdicion = document.getElementById('btn-cancelar-edicion');
+if (btnCancelarEdicion) btnCancelarEdicion.addEventListener('click', limpiarFormularioTarifa);
+
+const nochesEntreISO = (desde, hasta) => {
+    if (!desde || !hasta || desde >= hasta) return 0;
+    const a = Date.parse(desde + 'T00:00:00Z');
+    const b = Date.parse(hasta + 'T00:00:00Z');
+    return Math.round((b - a) / 86400000);
+};
+
+const etiquetaTemporada = (id) => {
+    const raw = String(id || '');
+    if (/^especial/i.test(raw)) return 'Temporada especial';
+    if (/^alta/i.test(raw)) return 'Temporada alta';
+    if (/^media/i.test(raw)) return 'Temporada media';
+    if (/^baja/i.test(raw)) return 'Temporada baja';
+    return raw || 'Tarifa';
+};
+
+// Previsualización de temporada según fechas ingresadas. Usa la misma
+// prioridad que el motor real (mayor prioridad gana) para no mostrar una
+// tarifa que después no se va a aplicar.
 function actualizarPreviewTemporada() {
     const desde = document.getElementById('tf-desde').value;
     const hasta = document.getElementById('tf-hasta').value;
     const el = document.getElementById('preview-temporada');
-    if (!desde || !hasta || !el) return;
-    let matched = null;
-    for (const t of tarifasCargadas) {
-        if (t.activa && desde >= t.fecha_desde && hasta <= t.fecha_hasta) {
-            matched = t;
-            break;
-        }
+    if (!el) return;
+    if (!desde || !hasta || desde >= hasta) {
+        el.textContent = 'Elegí un rango válido para ver qué temporada se aplica.';
+        el.dataset.estado = 'neutro';
+        return;
     }
-    if (matched) {
-        el.textContent = 'Temporada detectada: ' + matched.id + ' ($' + matched.precio_noche + '/noche, mín. ' + matched.noches_minimas + ' noches, seña ' + matched.pct_sena + '%)';
+
+    const activas = tarifasCargadas.filter((t) => Number(t.activa));
+    const candidatas = activas
+        .filter((t) => desde >= t.fecha_desde && hasta <= t.fecha_hasta)
+        .sort((a, b) => (Number(b.prioridad) - Number(a.prioridad))
+            || String(a.fecha_desde).localeCompare(String(b.fecha_desde)));
+
+    if (candidatas.length) {
+        const t = candidatas[0];
+        const noches = nochesEntreISO(desde, hasta);
+        const total = Number(t.precio_noche) * noches;
+        const sena = Math.round(total * Number(t.pct_sena) / 100);
+        el.textContent = `${etiquetaTemporada(t.id)} · ${formatear(t.precio_noche)}/noche · `
+            + `mín. ${t.noches_minimas} noches · seña ${t.pct_sena}% (${formatear(sena)})`;
+        el.dataset.estado = 'ok';
+        return;
+    }
+
+    const solapadas = activas.filter((t) => t.fecha_desde < hasta && t.fecha_hasta > desde);
+    if (solapadas.length) {
+        el.textContent = 'El rango cruza temporadas o queda fuera de cobertura. '
+            + 'Cargá una tarifa que lo cubra completo para habilitar la reserva online.';
     } else {
-        el.textContent = 'No hay tarifa que cubra ese rango completo (se usará la baja por defecto).';
+        el.textContent = 'No hay tarifa activa que cubra ese rango. Cargá una tarifa antes de abrir esas fechas.';
     }
+    el.dataset.estado = 'err';
 }
+
 document.getElementById('tf-desde').addEventListener('change', actualizarPreviewTemporada);
 document.getElementById('tf-hasta').addEventListener('change', actualizarPreviewTemporada);
 
@@ -458,7 +540,10 @@ delegado('cuerpo-reservas', {
     cancelar: (id) => cambiarEstado(id, 'cancelada'),
     reabrir: (id) => cambiarEstado(id, 'pendiente'),
 });
-delegado('cuerpo-tarifas', { 'eliminar-tarifa': eliminarTarifa });
+delegado('cuerpo-tarifas', {
+    'eliminar-tarifa': eliminarTarifa,
+    'editar-tarifa': editarTarifa,
+});
 delegado('cuerpo-bloqueos', { 'eliminar-bloqueo': eliminarBloqueo });
 
 document.getElementById('acceso-form').addEventListener('submit', async (e) => {

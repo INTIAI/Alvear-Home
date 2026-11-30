@@ -28,10 +28,10 @@ export async function onRequest(context) {
         await initEsquema(env.D1);
 
         const { results } = await env.D1.prepare(
-            `SELECT id, fecha_desde, fecha_hasta, precio_noche, noches_minimas, pct_sena, activa
+            `SELECT id, fecha_desde, fecha_hasta, precio_noche, noches_minimas, pct_sena, prioridad, activa
                FROM tarifas
               WHERE activa = 1
-              ORDER BY datetime(fecha_desde)`,
+              ORDER BY prioridad DESC, datetime(fecha_desde)`,
         ).all();
 
         return json(200, { ok: true, tarifas: results || [] });

@@ -129,6 +129,17 @@ test('resolverTarifa: activa + cubre TODA la estadía', () => {
     assert.equal(resolverTarifa([], '2026-12-10', '2026-12-15'), null, 'sin tarifas');
 });
 
+test('resolverTarifa: si dos tarifas cubren el rango gana la de mayor prioridad', () => {
+    const tarifas = [
+        { id: 'baja', activa: 1, fecha_desde: '2026-01-01', fecha_hasta: '2027-03-31', precio_noche: 55000, prioridad: 0 },
+        { id: 'alta', activa: 1, fecha_desde: '2026-12-20', fecha_hasta: '2027-02-28', precio_noche: 99000, prioridad: 1 },
+        { id: 'especial', activa: 1, fecha_desde: '2026-12-24', fecha_hasta: '2027-01-02', precio_noche: 115000, prioridad: 2 },
+    ];
+    assert.equal(resolverTarifa(tarifas, '2026-12-26', '2026-12-30')?.id, 'especial');
+    assert.equal(resolverTarifa(tarifas, '2027-01-10', '2027-01-15')?.id, 'alta');
+    assert.equal(resolverTarifa(tarifas, '2027-03-10', '2027-03-15')?.id, 'baja');
+});
+
 test('calcularImporte: total = precio × noches; seña = 1 noche', () => {
     assert.deepEqual(
         calcularImporte(1000, 3),

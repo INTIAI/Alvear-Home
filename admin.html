@@ -141,6 +141,10 @@
                         <input id="tf-pct" type="number" value="30">
                     </div>
                     <div class="campo">
+                        <label class="campo-etiqueta" for="tf-prioridad">Prioridad</label>
+                        <input id="tf-prioridad" type="number" value="0" min="0" max="10" title="Mayor prioridad gana si dos tarifas se superponen">
+                    </div>
+                    <div class="campo">
                         <label class="campo-etiqueta" for="tf-activa">Activa</label>
                         <select id="tf-activa">
                             <option value="1">Sí</option>
@@ -148,7 +152,8 @@
                         </select>
                     </div>
                     <button class="btn" type="button" id="btn-guardar-tarifa">Guardar tarifa</button>
-                    <div id="preview-temporada" class="seccion-nota preview-temporada"></div>
+                    <button class="btn fantasma oculto" type="button" id="btn-cancelar-edicion">Cancelar edición</button>
+                    <div id="preview-temporada" class="seccion-nota preview-temporada" role="status" aria-live="polite"></div>
                 </div>
 
                 <div class="seccion-cabecera">
@@ -166,6 +171,7 @@
                                 <th scope="col">Precio/noche</th>
                                 <th scope="col">Mín. noches</th>
                                 <th scope="col">Seña %</th>
+                                <th scope="col">Prioridad</th>
                                 <th scope="col">Activa</th>
                                 <th scope="col">Acciones</th>
                             </tr>

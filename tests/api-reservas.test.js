@@ -13,6 +13,7 @@ import { onRequest as disponibilidad } from '../functions/api/availability.js';
 import { onRequest as reservar } from '../functions/api/reserve.js';
 import { onRequest as webhook } from '../functions/api/mp-webhook.js';
 import { onRequest as admin } from '../functions/api/admin/[[path]].js';
+import { onRequest as tarifasPublicas } from '../functions/api/tarifas.js';
 import * as store from '../lib/reservas-store.js';
 import { ESTADOS } from '../lib/reservas-core.js';
 import {
@@ -78,6 +79,13 @@ const get = (ruta, ip, headers = {}) =>
 const post = (ruta, body, ip, headers = {}) =>
     new Request(`https://alvear.test${ruta}`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': ip, ...headers },
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+
+const put = (ruta, body, ip, headers = {}) =>
+    new Request(`https://alvear.test${ruta}`, {
+        method: 'PUT',
         headers: { 'Content-Type': 'application/json', 'cf-connecting-ip': ip, ...headers },
         body: typeof body === 'string' ? body : JSON.stringify(body),
     });
@@ -843,4 +851,78 @@ test('panel admin: sin ADMIN_TOKEN configurado el Bearer no abre nada (falla cer
         env,
     });
     assert.equal(r.status, 403);
+});
+
+test('GET /api/tarifas: solo activas, con prioridad y ordenadas por prioridad', async () => {
+    const env = envCon();
+    await cargarTarifa(env); // t1 (prioridad 0 por defecto)
+    const alta = new Date().toISOString();
+    await env.D1.prepare(
+        `INSERT INTO tarifas (id, fecha_desde, fecha_hasta, precio_noche, noches_minimas, pct_sena, prioridad, activa, creado_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind('t2', '2026-12-01', '2026-12-31', 120000, 3, 50, 2, 1, alta).run();
+    await env.D1.prepare(
+        `INSERT INTO tarifas (id, fecha_desde, fecha_hasta, precio_noche, noches_minimas, pct_sena, prioridad, activa, creado_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind('t3-inactiva', '2026-12-01', '2026-12-31', 999999, 1, 100, 9, 0, alta).run();
+
+    const r = await tarifasPublicas({ request: get('/api/tarifas', '10.9.0.1'), env });
+    assert.equal(r.status, 200);
+    const { tarifas } = await r.json();
+    assert.deepEqual(tarifas.map((t) => t.id), ['t2', 't1']);
+    assert.equal(tarifas[0].prioridad, 2);
+    assert.ok(tarifas.every((t) => t.activa === 1), 'no se exponen tarifas inactivas');
+});
+
+test('panel admin: PUT actualiza la prioridad de una tarifa', async () => {
+    const env = adminEnv();
+    const creada = await admin({
+        request: post('/api/admin/tarifas', {
+            id: 't-pri',
+            fecha_desde: '2027-01-01',
+            fecha_hasta: '2027-01-31',
+            precio_noche: 80000,
+            noches_minimas: 2,
+            pct_sena: 30,
+            prioridad: 0,
+            activa: 1,
+        }, '10.0.2.1', { Authorization: 'Bearer tok-admin-test' }),
+        env,
+    });
+    assert.equal(creada.status, 200);
+
+    const r = await admin({
+        request: put('/api/admin/tarifas/t-pri', { prioridad: 3 }, '10.0.2.2', {
+            Authorization: 'Bearer tok-admin-test',
+        }),
+        env,
+    });
+    assert.equal(r.status, 200);
+    const filas = await store.listarTarifas(env.D1);
+    assert.equal(filas.find((t) => t.id === 't-pri').prioridad, 3);
+});
+
+test('panel admin: rechaza tarifas con rango invertido o precio inválido (422)', async () => {
+    const env = adminEnv();
+    const invertida = await admin({
+        request: post('/api/admin/tarifas', {
+            id: 't-mala',
+            fecha_desde: '2027-02-01',
+            fecha_hasta: '2027-01-01',
+            precio_noche: 80000,
+        }, '10.0.3.1', { Authorization: 'Bearer tok-admin-test' }),
+        env,
+    });
+    assert.equal(invertida.status, 422);
+
+    const precioCero = await admin({
+        request: post('/api/admin/tarifas', {
+            id: 't-mala-2',
+            fecha_desde: '2027-01-01',
+            fecha_hasta: '2027-02-01',
+            precio_noche: 0,
+        }, '10.0.3.2', { Authorization: 'Bearer tok-admin-test' }),
+        env,
+    });
+    assert.equal(precioCero.status, 422);
 });

@@ -823,99 +823,8 @@ body {
 
 
 
-@media (max-width: 950px) {
-    .entorno-grid { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; }
-    .pasos { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; }
-    .banda-datos { grid-template-columns: repeat(2, 1fr); gap: 26px 0; }
-    .banda-datos .dato:nth-child(2) { border-right: none; }
-    .banda-datos .dato { border-right: 1px solid rgba(255,255,255,0.06); }
-    .banda-datos .dato:nth-child(even) { border-right: none; }
-    .bienvenida { grid-template-columns: 1fr; max-width: 640px; padding-top: 100px; }
-    .media-secundaria { right: 0; bottom: -7%; width: 42%; }
-    .comodidades-grid { grid-template-columns: repeat(3, 1fr); }
-}
-
-@media (max-width: 850px) {
-    .nav-toggle {
-        display: flex;
-    }
-
-
-
-    .nav-links {
-        position: absolute;
-        top: calc(100% + 10px);
-        right: clamp(16px, 4vw, 42px);
-        left: auto;
-        z-index: -1;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 2px;
-        min-width: 250px;
-        padding: 12px;
-        background: rgba(14, 13, 12, 0.97);
-        backdrop-filter: blur(16px);
-        -webkit-backdrop-filter: blur(16px);
-        border: 1px solid rgba(212, 163, 115, 0.28);
-        border-radius: 16px;
-        box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
-        opacity: 0;
-        visibility: hidden;
-        transform: translateY(-10px);
-        transition: opacity 0.35s ease, visibility 0.35s ease, transform 0.35s ease;
-    }
-
-    .nav-links.abierto {
-        opacity: 1;
-        visibility: visible;
-        transform: translateY(0);
-        z-index: 1;
-    }
-
-    .nav-links a {
-        font-size: 0.86rem;
-        letter-spacing: 2px;
-        padding: 13px 16px;
-        border-radius: 10px;
-        text-align: right;
-    }
-
-    .nav-links a:hover {
-        background: rgba(255, 255, 255, 0.05);
-    }
-
-    .nav-links .nav-cta {
-        text-align: center;
-        margin-top: 6px;
-    }
-
-    .nav-toggle[aria-expanded="true"] span:first-child {
-        transform: translateY(4px) rotate(45deg);
-    }
-
-    .nav-toggle[aria-expanded="true"] span:last-child {
-        transform: translateY(-4px) rotate(-45deg);
-    }
-}
-
-@media (max-width: 650px) {
-    .hero-acciones .btn-primary,
-    .hero-acciones .btn-fantasma {
-        width: 100%;
-    }
-
-    .entorno { padding-top: 70px; }
-    .experiencia { padding: 70px 20px; }
-    .tabs-seccion { padding: 70px 20px; }
-    .tab { padding: 12px 12px; font-size: 0.74rem; letter-spacing: 1.5px; }
-    .banda-atardecer { min-height: 46vh; }
-    .bienvenida { padding: 92px 20px 40px; }
-    .bienvenida-checks { grid-template-columns: 1fr; }
-    .comodidades { padding: 10px 20px 60px; }
-    .comodidades-grid { grid-template-columns: repeat(2, 1fr); }
-    .llegada { margin-left: 20px; margin-right: 20px; padding: 30px 24px; }
-    .llegada .btn-fantasma { width: 100%; }
-}
+/* Responsive: los breakpoints están al final del archivo para que
+   puedan sobrescribir las reglas base (misma especificidad). */
 
 
 .resena {
@@ -1245,4 +1154,102 @@ header[id] {
     .resena { padding: 24px 16px 70px; }
     .banda-datos { padding: 28px 16px; }
     .galeria-ayuda { letter-spacing: 1px; }
+}
+
+/* Breakpoints al final: deben ir después de las reglas base para
+   ganar el cascade con la misma especificidad. */
+@media (max-width: 950px) {
+    .entorno-grid { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; }
+    .pasos { grid-template-columns: 1fr; max-width: 520px; margin-left: auto; margin-right: auto; }
+    .banda-datos { grid-template-columns: repeat(2, 1fr); gap: 26px 0; }
+    .banda-datos .dato:nth-child(2) { border-right: none; }
+    .banda-datos .dato { border-right: 1px solid rgba(255,255,255,0.06); }
+    .banda-datos .dato:nth-child(even) { border-right: none; }
+    .bienvenida { grid-template-columns: 1fr; max-width: 640px; padding-top: 100px; }
+    .media-principal { aspect-ratio: 16 / 10; }
+    .media-secundaria { right: 0; bottom: -6%; width: 34%; }
+    .comodidades-grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+@media (max-width: 850px) {
+    .nav-toggle {
+        display: flex;
+    }
+
+    .nav-links {
+        position: absolute;
+        top: calc(100% + 10px);
+        right: clamp(16px, 4vw, 42px);
+        left: auto;
+        z-index: -1;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        min-width: 250px;
+        padding: 12px;
+        background: rgba(14, 13, 12, 0.97);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid rgba(212, 163, 115, 0.28);
+        border-radius: 16px;
+        box-shadow: 0 26px 60px rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-10px);
+        transition: opacity 0.35s ease, visibility 0.35s ease, transform 0.35s ease;
+    }
+
+    .nav-links.abierto {
+        opacity: 1;
+        visibility: visible;
+        transform: translateY(0);
+        z-index: 1;
+    }
+
+    .nav-links a {
+        font-size: 0.86rem;
+        letter-spacing: 2px;
+        padding: 13px 16px;
+        border-radius: 10px;
+        text-align: right;
+    }
+
+    .nav-links a:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+
+    .nav-links .nav-cta {
+        text-align: center;
+        margin-top: 6px;
+    }
+
+    .nav-toggle[aria-expanded="true"] span:first-child {
+        transform: translateY(4px) rotate(45deg);
+    }
+
+    .nav-toggle[aria-expanded="true"] span:last-child {
+        transform: translateY(-4px) rotate(-45deg);
+    }
+}
+
+@media (max-width: 650px) {
+    .hero-acciones .btn-primary,
+    .hero-acciones .btn-fantasma {
+        width: 100%;
+    }
+
+    .entorno { padding-top: 70px; }
+    .experiencia { padding: 70px 20px; }
+    .tabs-seccion { padding: 70px 20px; }
+    .tab { padding: 12px 12px; font-size: 0.74rem; letter-spacing: 1.5px; }
+    .banda-atardecer { min-height: 46vh; }
+    .bienvenida { padding: 92px 20px 40px; gap: 54px; }
+    .media-principal { aspect-ratio: 4 / 5; }
+    .media-secundaria { width: 42%; bottom: -5%; }
+    .media-sello { left: 0; }
+    .bienvenida-checks { grid-template-columns: 1fr; }
+    .comodidades { padding: 10px 20px 60px; }
+    .comodidades-grid { grid-template-columns: repeat(2, 1fr); }
+    .llegada { margin-left: 20px; margin-right: 20px; padding: 30px 24px; }
+    .llegada .btn-fantasma { width: 100%; }
 }
