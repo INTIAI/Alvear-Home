@@ -432,6 +432,13 @@ const nochesEntreISO = (desde, hasta) => {
     return Math.round((b - a) / 86400000);
 };
 
+const sumarDiaISO = (iso) => {
+    const [a, m, d] = iso.split('-').map(Number);
+    const f = new Date(Date.UTC(a, m - 1, d + 1));
+    const p2 = (n) => String(n).padStart(2, '0');
+    return `${f.getUTCFullYear()}-${p2(f.getUTCMonth() + 1)}-${p2(f.getUTCDate())}`;
+};
+
 const etiquetaTemporada = (id) => {
     const raw = String(id || '');
     if (/^especial/i.test(raw)) return 'Temporada especial';
@@ -441,9 +448,10 @@ const etiquetaTemporada = (id) => {
     return raw || 'Tarifa';
 };
 
-// Previsualización de temporada según fechas ingresadas. Usa la misma
-// prioridad que el motor real (mayor prioridad gana) para no mostrar una
-// tarifa que después no se va a aplicar.
+// Previsualización de temporada según fechas ingresadas. Cotiza noche por
+// noche con la misma prioridad que el motor real (espejo de cotizarEstadia
+// en lib/reservas-core.js: mantener sincronizados) para no mostrar un
+// precio que después no se va a aplicar.
 function actualizarPreviewTemporada() {
     const desde = document.getElementById('tf-desde').value;
     const hasta = document.getElementById('tf-hasta').value;
@@ -455,31 +463,57 @@ function actualizarPreviewTemporada() {
         return;
     }
 
-    const activas = tarifasCargadas.filter((t) => Number(t.activa));
-    const candidatas = activas
-        .filter((t) => desde >= t.fecha_desde && hasta <= t.fecha_hasta)
-        .sort((a, b) => (Number(b.prioridad) - Number(a.prioridad))
-            || String(a.fecha_desde).localeCompare(String(b.fecha_desde)));
+    const activas = tarifasCargadas.filter((t) => Number(t.activa) === 1);
+    const tramos = new Map();
+    let d = desde;
+    let sinTarifa = false;
+    while (d < hasta) {
+        // fecha_hasta es checkout máximo: la noche [d, d+1) necesita que la
+        // tarifa llegue hasta d+1 (misma semántica que el motor del server).
+        const nocheFin = sumarDiaISO(d);
+        const candidatas = activas
+            .filter((t) => t.fecha_desde <= d && t.fecha_hasta >= nocheFin)
+            .sort((a, b) => (Number(b.prioridad) - Number(a.prioridad))
+                || (Number(b.precio_noche) - Number(a.precio_noche))
+                || String(a.fecha_desde).localeCompare(String(b.fecha_desde)));
+        if (!candidatas.length) { sinTarifa = true; break; }
+        const elegida = candidatas[0];
+        tramos.set(elegida, (tramos.get(elegida) || 0) + 1);
+        d = sumarDiaISO(d);
+    }
 
-    if (candidatas.length) {
-        const t = candidatas[0];
-        const noches = nochesEntreISO(desde, hasta);
-        const total = Number(t.precio_noche) * noches;
-        const sena = Math.round(total * Number(t.pct_sena) / 100);
-        el.textContent = `${etiquetaTemporada(t.id)} · ${formatear(t.precio_noche)}/noche · `
-            + `mín. ${t.noches_minimas} noches · seña ${t.pct_sena}% (${formatear(sena)})`;
-        el.dataset.estado = 'ok';
+    if (sinTarifa) {
+        const solapadas = activas.filter((t) => t.fecha_desde < hasta && t.fecha_hasta > desde);
+        el.textContent = solapadas.length
+            ? 'El rango cruza temporadas o tiene noches sin cobertura. '
+                + 'Cargá tarifas que cubran todas las noches para habilitar la reserva online.'
+            : 'No hay tarifa activa que cubra ese rango. Cargá una tarifa antes de abrir esas fechas.';
+        el.dataset.estado = 'err';
         return;
     }
 
-    const solapadas = activas.filter((t) => t.fecha_desde < hasta && t.fecha_hasta > desde);
-    if (solapadas.length) {
-        el.textContent = 'El rango cruza temporadas o queda fuera de cobertura. '
-            + 'Cargá una tarifa que lo cubra completo para habilitar la reserva online.';
+    const lista = [...tramos.entries()];
+    const noches = nochesEntreISO(desde, hasta);
+    const total = lista.reduce((acc, [t, n]) => acc + Number(t.precio_noche) * n, 0);
+    const nochesMinimas = Math.max(...lista.map(([t]) => Number(t.noches_minimas) || 1));
+    const dominante = lista.map(([t]) => t)
+        .sort((a, b) => (Number(b.prioridad) - Number(a.prioridad))
+            || (Number(b.precio_noche) - Number(a.precio_noche)))[0];
+    const pctSena = Number(dominante.pct_sena) || 30;
+    const sena = Math.round(total * pctSena / 100);
+
+    if (lista.length === 1) {
+        const t = lista[0][0];
+        el.textContent = `${etiquetaTemporada(t.id)} · ${formatear(t.precio_noche)}/noche · `
+            + `mín. ${t.noches_minimas} noches · seña ${t.pct_sena}% (${formatear(sena)})`;
     } else {
-        el.textContent = 'No hay tarifa activa que cubra ese rango. Cargá una tarifa antes de abrir esas fechas.';
+        const detalle = lista
+            .map(([t, n]) => `${etiquetaTemporada(t.id)} ×${n}`)
+            .join(' + ');
+        el.textContent = `${detalle} · total ${formatear(total)} · `
+            + `mín. ${nochesMinimas} noches · seña ${pctSena}% (${formatear(sena)})`;
     }
-    el.dataset.estado = 'err';
+    el.dataset.estado = 'ok';
 }
 
 document.getElementById('tf-desde').addEventListener('change', actualizarPreviewTemporada);

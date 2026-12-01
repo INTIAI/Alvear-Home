@@ -405,6 +405,48 @@ test('reserve completo: reserva pendiente + init_point con los datos correctos',
     assert.equal(cuerpo.notification_url, 'https://alvear.test/api/mp-webhook');
 });
 
+test('reserve: estadía que cruza temporadas cotiza noche por noche', async () => {
+    const env = envCon();
+    await store.initEsquema(env.D1);
+    const ahora = new Date().toISOString();
+    const insertar = (id, desde, hasta, precio, min, pct, prio) => env.D1.prepare(
+        `INSERT INTO tarifas (id, fecha_desde, fecha_hasta, precio_noche, noches_minimas, pct_sena, prioridad, activa, creado_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+    ).bind(id, desde, hasta, precio, min, pct, prio, ahora).run();
+    await insertar('baja', '2025-01-01', '2027-03-31', 55000, 2, 30, 0);
+    await insertar('alta', '2026-12-20', '2027-02-28', 99000, 3, 50, 1);
+
+    // Noches 25, 26 y 27/feb en alta; 28/feb y 1/mar en baja.
+    const p = payload({ checkin: '2027-02-25', checkout: '2027-03-02' });
+    const r = await reservar({ request: post('/api/reserve', p, 'res-cruce'), env });
+    assert.equal(r.status, 200);
+
+    const fila = await store.obtenerPorIdempotencia(env.D1, p.idempotency_key);
+    assert.equal(fila.noches, 5);
+    assert.equal(fila.importe_total, 99000 * 3 + 55000 * 2, 'total exacto por temporada');
+    assert.equal(fila.sena, Math.round(fila.importe_total * 0.5), 'seña de la tarifa dominante');
+    assert.equal(fila.precio_noche, Math.round(fila.importe_total / 5), 'promedio por noche');
+
+    const pref = fetches.find((f) => f.url.includes('/checkout/preferences'));
+    assert.equal(JSON.parse(pref.init.body).items[0].unit_price, fila.sena, 'MP cobra la seña calculada');
+});
+
+test('reserve: fecha_hasta es checkout máximo (noche siguiente sin cobertura → 503)', async () => {
+    const env = envCon();
+    await store.initEsquema(env.D1);
+    await env.D1.prepare(
+        `INSERT INTO tarifas (id, fecha_desde, fecha_hasta, precio_noche, noches_minimas, pct_sena, prioridad, activa, creado_en)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+    ).bind('alta', '2026-12-20', '2027-02-28', 99000, 1, 50, 1, new Date().toISOString()).run();
+
+    // La alta termina el 28/feb: la noche del 28 (28/feb → 1/mar) ya no está cubierta.
+    const p = payload({ checkin: '2027-02-28', checkout: '2027-03-01' });
+    const r = await reservar({ request: post('/api/reserve', p, 'res-borde'), env });
+    assert.equal(r.status, 503);
+    assert.equal((await r.json()).codigo, 'sin_tarifa');
+    assert.equal(fetches.filter((f) => f.url.includes('/checkout/preferences')).length, 0);
+});
+
 test('reserve: replay con la misma idempotency_key devuelve el mismo init_point', async () => {
     const env = envCon();
     await cargarTarifa(env);

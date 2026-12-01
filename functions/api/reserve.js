@@ -24,8 +24,7 @@ import {
     validarPedidoPublico,
 } from '../../lib/api-http.js';
 import {
-    validarReserva, ESTADOS, calcularImporte, bloqueoPendiente, nuevoId,
-    PCT_SENA_POR_DEFECTO,
+    validarReserva, ESTADOS, cotizarEstadia, bloqueoPendiente, nuevoId,
 } from '../../lib/reservas-core.js';
 import * as store from '../../lib/reservas-store.js';
 import { crearPreferencia } from '../../lib/mp-adapter.js';
@@ -120,23 +119,29 @@ export async function onRequest(context) {
         }
 
 
-        const tarifa = await store.obtenerTarifa(env.D1, {
+        const tarifasRango = await store.obtenerTarifasSolapadas(env.D1, {
             checkin: v.checkin, checkout: v.checkout,
         });
-        const importe = tarifa ? calcularImporte(tarifa.precio_noche, v.noches) : null;
-        if (!tarifa || !importe) {
+        const cotizacion = cotizarEstadia(tarifasRango, v.checkin, v.checkout);
+        if (!cotizacion) {
             return json(503, {
                 ok: false, codigo: 'sin_tarifa', error: MSG_PROXIMAMENTE, fallback: 'lead',
             });
         }
-        const pctSena = Number(tarifa.pct_sena) || PCT_SENA_POR_DEFECTO;
-        const sena = Math.round(importe.total * pctSena / 100);
-        if (Number(tarifa.noches_minimas) > v.noches) {
+        if (cotizacion.nochesMinimas > v.noches) {
             return json(422, {
                 ok: false,
-                errores: [`La estadía mínima para esas fechas es de ${tarifa.noches_minimas} noches.`],
+                errores: [`La estadía mínima para esas fechas es de ${cotizacion.nochesMinimas} noches.`],
             });
         }
+        // precio_noche guarda el promedio por noche cuando la estadía cruza
+        // temporadas; el importe real por temporada quedó en el desglose de
+        // la cotización y el total es exacto.
+        const importe = {
+            precioNoche: Math.round(cotizacion.total / cotizacion.noches),
+            total: cotizacion.total,
+        };
+        const sena = cotizacion.sena;
 
 
         const { disponible } = await store.verificarDisponibilidad(env.D1, {

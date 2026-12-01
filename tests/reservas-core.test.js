@@ -18,6 +18,7 @@ import {
     fechasOcupadas,
     sumarUnDia,
     resolverTarifa,
+    cotizarEstadia,
     calcularImporte,
     estadoDesdePagoMP,
     bloqueoPendiente,
@@ -139,6 +140,91 @@ test('resolverTarifa: si dos tarifas cubren el rango gana la de mayor prioridad'
     assert.equal(resolverTarifa(tarifas, '2027-01-10', '2027-01-15')?.id, 'alta');
     assert.equal(resolverTarifa(tarifas, '2027-03-10', '2027-03-15')?.id, 'baja');
 });
+
+// ------------------------------------------------------------
+// Cotización por noche (motor de reservas)
+// ------------------------------------------------------------
+
+const TARIFAS_PROD = [
+    { id: 'baja', activa: 1, fecha_desde: '2026-01-01', fecha_hasta: '2027-03-31', precio_noche: 55000, noches_minimas: 2, pct_sena: 30, prioridad: 0 },
+    { id: 'media', activa: 1, fecha_desde: '2026-07-01', fecha_hasta: '2026-08-31', precio_noche: 79000, noches_minimas: 2, pct_sena: 30, prioridad: 1 },
+    { id: 'alta', activa: 1, fecha_desde: '2026-12-20', fecha_hasta: '2027-02-28', precio_noche: 99000, noches_minimas: 3, pct_sena: 50, prioridad: 1 },
+    { id: 'especiales-navidad', activa: 1, fecha_desde: '2027-12-24', fecha_hasta: '2028-01-02', precio_noche: 115000, noches_minimas: 3, pct_sena: 50, prioridad: 2 },
+];
+
+test('cotizarEstadia: una sola temporada usa su precio, mínimo y seña', () => {
+    const c = cotizarEstadia(TARIFAS_PROD, '2027-01-10', '2027-01-13');
+    assert.equal(c.noches, 3);
+    assert.equal(c.total, 99000 * 3);
+    assert.equal(c.nochesMinimas, 3);
+    assert.equal(c.pctSena, 50);
+    assert.equal(c.sena, Math.round(99000 * 3 * 0.5));
+    assert.deepEqual(c.tramos, [{ id: 'alta', noches: 3, precio_noche: 99000 }]);
+});
+
+test('cotizarEstadia: cruce alta → baja suma cada noche y usa la tarifa dominante', () => {
+    // Noches: 25, 26 y 27/feb en alta; 28/feb y 1/mar en baja.
+    const c = cotizarEstadia(TARIFAS_PROD, '2027-02-25', '2027-03-02');
+    assert.equal(c.noches, 5);
+    assert.equal(c.total, 99000 * 3 + 55000 * 2, 'cada noche a su temporada');
+    assert.equal(c.nochesMinimas, 3, 'gana el mínimo más exigente');
+    assert.equal(c.pctSena, 50, 'seña de la tarifa dominante (alta)');
+    assert.equal(c.sena, Math.round(c.total * 0.5));
+    assert.deepEqual(c.tramos, [
+        { id: 'baja', noches: 2, precio_noche: 55000 },
+        { id: 'alta', noches: 3, precio_noche: 99000 },
+    ]);
+});
+
+test('cotizarEstadia: fecha_hasta es checkout máximo (sin off-by-one)', () => {
+    // La tarifa alta termina el 28/feb: la noche del 28 va del 28 al 1/mar,
+    // así que ya no la cubre y le corresponde la baja.
+    const unaNoche = cotizarEstadia(TARIFAS_PROD, '2027-02-28', '2027-03-01');
+    assert.equal(unaNoche.total, 55000, 'la noche del 28 es de baja');
+    assert.deepEqual(unaNoche.tramos, [{ id: 'baja', noches: 1, precio_noche: 55000 }]);
+
+    // Si el checkout coincide con fecha_hasta, la última noche sí está cubierta.
+    const dosNoches = cotizarEstadia(TARIFAS_PROD, '2027-02-26', '2027-02-28');
+    assert.equal(dosNoches.total, 99000 * 2, 'noches 26 y 27 de alta');
+    assert.deepEqual(dosNoches.tramos, [{ id: 'alta', noches: 2, precio_noche: 99000 }]);
+});
+
+test('cotizarEstadia: fechas especiales pisan a la alta por prioridad', () => {
+    const c = cotizarEstadia(TARIFAS_PROD, '2027-12-26', '2028-01-02');
+    assert.equal(c.noches, 7);
+    assert.equal(c.total, 115000 * 7);
+    assert.equal(c.pctSena, 50);
+    assert.deepEqual(c.tramos, [
+        { id: 'especiales-navidad', noches: 7, precio_noche: 115000 },
+    ]);
+});
+
+test('cotizarEstadia: hueco sin cobertura devuelve null', () => {
+    // La baja termina el 31/mar/2027; abril queda sin tarifa.
+    assert.equal(cotizarEstadia(TARIFAS_PROD, '2027-03-30', '2027-04-02'), null);
+    assert.equal(cotizarEstadia(TARIFAS_PROD, '2027-06-01', '2027-06-03'), null);
+});
+
+test('cotizarEstadia: ignora inactivas y ante empate de prioridad elige la más cara', () => {
+    const tarifas = [
+        { id: 'barata', activa: 1, fecha_desde: '2027-05-01', fecha_hasta: '2027-05-31', precio_noche: 50000, noches_minimas: 1, pct_sena: 30, prioridad: 1 },
+        { id: 'cara', activa: 1, fecha_desde: '2027-05-01', fecha_hasta: '2027-05-31', precio_noche: 80000, noches_minimas: 2, pct_sena: 40, prioridad: 1 },
+        { id: 'inactiva', activa: 0, fecha_desde: '2027-05-01', fecha_hasta: '2027-05-31', precio_noche: 999999, noches_minimas: 1, pct_sena: 100, prioridad: 9 },
+    ];
+    const c = cotizarEstadia(tarifas, '2027-05-10', '2027-05-12');
+    assert.equal(c.total, 80000 * 2);
+    assert.equal(c.pctSena, 40);
+    assert.deepEqual(c.tramos, [{ id: 'cara', noches: 2, precio_noche: 80000 }]);
+});
+
+test('cotizarEstadia: entradas inválidas devuelven null', () => {
+    assert.equal(cotizarEstadia([], '2027-01-01', '2027-01-03'), null);
+    assert.equal(cotizarEstadia(TARIFAS_PROD, '2027-01-03', '2027-01-01'), null, 'rango invertido');
+    assert.equal(cotizarEstadia(TARIFAS_PROD, '2027-01-01', '2027-01-01'), null, 'sin noches');
+    assert.equal(cotizarEstadia(TARIFAS_PROD, 'nope', '2027-01-03'), null);
+    assert.equal(cotizarEstadia(TARIFAS_PROD, '2027-01-01', 'nope'), null);
+});
+
 
 test('calcularImporte: total = precio × noches; seña = 1 noche', () => {
     assert.deepEqual(

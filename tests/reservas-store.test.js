@@ -274,3 +274,47 @@ test('obtenerTarifa: activa que cubre toda la estadía; null si no hay', async (
     assert.equal(await store.obtenerTarifa(d1, { checkin: '2026-06-01', checkout: '2026-06-05' }), null, 'sin tarifa activa');
     assert.equal(await store.obtenerTarifa(d1, { checkin: '2026-12-28', checkout: '2027-04-05' }), null, 'no cubre toda la estadía');
 });
+
+test('obtenerTarifasSolapadas: trae todo lo que toca alguna noche (sin off-by-one)', async () => {
+    await store.crearTarifa(d1, tarifaBase({
+        id: 'baja',
+        fecha_desde: '2026-01-01',
+        fecha_hasta: '2027-03-31',
+        precio_noche: 55000,
+        noches_minimas: 2,
+        pct_sena: 30,
+        prioridad: 0,
+    }));
+    await store.crearTarifa(d1, tarifaBase({
+        id: 'alta',
+        fecha_desde: '2026-12-20',
+        fecha_hasta: '2027-02-28',
+        precio_noche: 99000,
+        noches_minimas: 3,
+        pct_sena: 50,
+        prioridad: 1,
+    }));
+    await store.crearTarifa(d1, tarifaBase({
+        id: 'inactiva',
+        fecha_desde: '2026-01-01',
+        fecha_hasta: '2027-12-31',
+        activa: 0,
+    }));
+
+    const cruce = await store.obtenerTarifasSolapadas(d1, {
+        checkin: '2027-02-27', checkout: '2027-03-02',
+    });
+    assert.deepEqual(cruce.map((t) => t.id).sort(), ['alta', 'baja'], 'ambas tocan el rango');
+
+    const soloBaja = await store.obtenerTarifasSolapadas(d1, {
+        checkin: '2027-03-01', checkout: '2027-03-03',
+    });
+    assert.deepEqual(soloBaja.map((t) => t.id), ['baja'], 'la alta terminó el 28/feb');
+
+    // La noche del 31/mar va del 31 al 1/abr: la baja ya no la cubre.
+    assert.deepEqual(
+        await store.obtenerTarifasSolapadas(d1, { checkin: '2027-03-31', checkout: '2027-04-02' }),
+        [],
+        'fecha_hasta es checkout máximo',
+    );
+});

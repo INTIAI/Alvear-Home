@@ -146,11 +146,19 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         // Resumen orientativo antes de pagar: noches, temporada, total y seña.
-        // Usa /api/tarifas (misma prioridad que el servidor); el importe final
+        // Usa /api/tarifas y cotiza por noche (espejo de cotizarEstadia en
+        // lib/reservas-core.js: mantener sincronizados). El importe final
         // siempre lo confirma /api/reserve.
         let tarifasPublicas = [];
 
         const moneda = (monto) => '$' + Number(monto).toLocaleString('es-AR');
+
+        const sumarDia = (iso) => {
+            const [a, m, d] = iso.split('-').map(Number);
+            const f = new Date(Date.UTC(a, m - 1, d + 1));
+            const p2 = (n) => String(n).padStart(2, '0');
+            return `${f.getUTCFullYear()}-${p2(f.getUTCMonth() + 1)}-${p2(f.getUTCDate())}`;
+        };
 
         const temporadaLabel = (id) => {
             const raw = String(id || '');
@@ -159,6 +167,50 @@ document.addEventListener('DOMContentLoaded', () => {
             if (/^media/i.test(raw)) return 'temporada media';
             if (/^baja/i.test(raw)) return 'temporada baja';
             return 'tarifa';
+        };
+
+        // Cotiza noche por noche: cada noche toma la tarifa activa de mayor
+        // prioridad que la cubre; null si alguna noche queda sin tarifa.
+        const cotizarEstadiaLocal = (desde, hasta) => {
+            const activas = tarifasPublicas.filter((t) => Number(t.activa) !== 0);
+            if (!activas.length) return null;
+            const tramos = new Map();
+            let d = desde;
+            let iteraciones = 0;
+            while (d < hasta && iteraciones < 400) {
+                iteraciones += 1;
+                // fecha_hasta es checkout máximo: la noche [d, d+1) necesita
+                // que la tarifa llegue hasta d+1 (misma semántica que el server).
+                const nocheFin = sumarDia(d);
+                const candidatas = activas
+                    .filter((t) => t.fecha_desde <= d && t.fecha_hasta >= nocheFin)
+                    .sort((a, b) => (Number(b.prioridad) - Number(a.prioridad))
+                        || (Number(b.precio_noche) - Number(a.precio_noche))
+                        || String(a.fecha_desde).localeCompare(String(b.fecha_desde)));
+                if (!candidatas.length) return null;
+                const elegida = candidatas[0];
+                tramos.set(elegida, (tramos.get(elegida) || 0) + 1);
+                d = sumarDia(d);
+            }
+            if (d < hasta) return null;
+            const usadas = [...tramos.entries()].map(([tarifa, noches]) => ({ tarifa, noches }));
+            const total = usadas.reduce(
+                (acc, t) => acc + Number(t.tarifa.precio_noche) * t.noches,
+                0,
+            );
+            const dominante = usadas.map((t) => t.tarifa).sort((a, b) =>
+                (Number(b.prioridad) - Number(a.prioridad))
+                || (Number(b.precio_noche) - Number(a.precio_noche))
+                || String(a.fecha_desde).localeCompare(String(b.fecha_desde)))[0];
+            return {
+                noches: usadas.reduce((acc, t) => acc + t.noches, 0),
+                total,
+                pctSena: Number(dominante.pct_sena) || 30,
+                nochesMinimas: Math.max(...usadas.map((t) => Number(t.tarifa.noches_minimas) || 1)),
+                tramos: usadas
+                    .map((t) => ({ id: t.tarifa.id, noches: t.noches }))
+                    .sort((a, b) => b.noches - a.noches),
+            };
         };
 
         const pintarResumen = (noches, texto) => {
@@ -194,14 +246,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            let elegida = null;
-            for (const t of tarifasPublicas) {
-                if (desde >= t.fecha_desde && hasta <= t.fecha_hasta) {
-                    if (!elegida || Number(t.prioridad) > Number(elegida.prioridad)) elegida = t;
-                }
-            }
+            const cotizacion = cotizarEstadiaLocal(desde, hasta);
 
-            if (!elegida) {
+            if (!cotizacion) {
                 const cruza = tarifasPublicas.some(
                     (t) => t.fecha_desde < hasta && t.fecha_hasta > desde,
                 );
@@ -211,16 +258,21 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const total = Number(elegida.precio_noche) * noches;
-            const sena = Math.round(total * Number(elegida.pct_sena) / 100);
-            const minimo = Number(elegida.noches_minimas) || 1;
-            if (noches < minimo) {
-                pintarResumen(noches, `noches · ${temporadaLabel(elegida.id)} · mínimo ${minimo} noches.`);
+            if (cotizacion.nochesMinimas > noches) {
+                pintarResumen(noches,
+                    `noches · ${temporadaLabel(cotizacion.tramos[0].id)} · mínimo `
+                    + `${cotizacion.nochesMinimas} noches.`);
                 return;
             }
+
+            const sena = Math.round(cotizacion.total * cotizacion.pctSena / 100);
+            const multi = cotizacion.tramos.length > 1;
+            const detalle = cotizacion.tramos
+                .map((t) => `${temporadaLabel(t.id)}${multi && t.noches > 1 ? ' ×' + t.noches : ''}`)
+                .join(' + ');
             pintarResumen(noches,
-                `noches · ${temporadaLabel(elegida.id)} · total estimado ${moneda(total)} · `
-                + `seña ${elegida.pct_sena}% (${moneda(sena)})`);
+                `noches · ${detalle} · total estimado ${moneda(cotizacion.total)} · `
+                + `seña ${cotizacion.pctSena}% (${moneda(sena)})`);
         };
 
         const cargarTarifasPublicas = async () => {
