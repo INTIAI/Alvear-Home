@@ -121,6 +121,80 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
+    // Disponibilidad real: contadores calculados desde D1 vía
+    // /api/availability?mes=YYYY-MM. Si la API no puede verificar (sin base,
+    // error o límite) no se muestra nada: nunca inventamos escasez.
+    const disponibilidadViva = document.getElementById('disponibilidad-viva');
+    if (disponibilidadViva) {
+        const mesISO = (anio, mes) => `${anio}-${String(mes).padStart(2, '0')}`;
+        const diasDelMes = (anio, mes) => new Date(anio, mes, 0).getDate();
+        const nombreMes = (mes) => new Intl.DateTimeFormat('es-AR', { month: 'long' })
+            .format(new Date(2000, mes - 1, 1));
+        const fechaCorta = (iso) => {
+            const [a, m, d] = iso.split('-').map(Number);
+            return new Intl.DateTimeFormat('es-AR', {
+                weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
+            }).format(new Date(Date.UTC(a, m - 1, d))).replace(/\./g, '').replace(/,\s*/g, ' ');
+        };
+        const pedirMes = async (anio, mes) => {
+            const respuesta = await fetch(
+                `${AppConfig.endpointAvailability}?mes=${mesISO(anio, mes)}`,
+                { headers: { Accept: 'application/json' } },
+            );
+            if (!respuesta.ok) return null;
+            const datos = await respuesta.json();
+            if (!datos || datos.verificado !== true || !Array.isArray(datos.fechas)) return null;
+            return new Set(datos.fechas);
+        };
+
+        const actualizarDisponibilidadViva = async () => {
+            try {
+                const hoy = fechaLocalISO();
+                const [anio, mes] = hoy.slice(0, 7).split('-').map(Number);
+                const diaHoy = Number(hoy.slice(8, 10));
+                const ocupadas = await pedirMes(anio, mes);
+                if (!ocupadas) return;
+
+                const libres = [];
+                for (let d = diaHoy; d <= diasDelMes(anio, mes); d += 1) {
+                    const iso = `${mesISO(anio, mes)}-${String(d).padStart(2, '0')}`;
+                    if (!ocupadas.has(iso)) libres.push(iso);
+                }
+
+                let proxima = libres[0] || null;
+                for (let salto = 1; !proxima && salto <= 3; salto += 1) {
+                    const f = new Date(anio, mes - 1 + salto, 1);
+                    const a = f.getFullYear();
+                    const m = f.getMonth() + 1;
+                    const ocupadasSig = await pedirMes(a, m);
+                    if (!ocupadasSig) break;
+                    for (let d = 1; d <= diasDelMes(a, m); d += 1) {
+                        const iso = `${mesISO(a, m)}-${String(d).padStart(2, '0')}`;
+                        if (!ocupadasSig.has(iso)) { proxima = iso; break; }
+                    }
+                }
+
+                const partes = [];
+                if (libres.length > 0) {
+                    partes.push(`Quedan ${libres.length} ${libres.length === 1
+                        ? 'noche libre' : 'noches libres'} en ${nombreMes(mes)}`);
+                } else {
+                    partes.push(`Sin noches libres en ${nombreMes(mes)}`);
+                }
+                partes.push(proxima
+                    ? `próxima noche libre: ${fechaCorta(proxima)}`
+                    : 'consultá por WhatsApp para otras fechas');
+
+                disponibilidadViva.textContent = partes.join(' · ');
+                disponibilidadViva.classList.remove('oculto');
+            } catch {
+                // Sin datos verificados no se publica ningún contador.
+            }
+        };
+
+        actualizarDisponibilidadViva();
+    }
+
     if (form) {
 
         const hoy = fechaLocalISO();

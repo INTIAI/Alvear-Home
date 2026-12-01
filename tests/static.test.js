@@ -343,6 +343,20 @@ test('los endpoints de reservas existen y el contrato del cliente está cableado
     assert.ok(html.includes('id="aviso-pago"'), 'falta el aviso de retorno de pago (?pago=)');
 });
 
+test('contadores de disponibilidad: markup real y sin números fabricados', async () => {
+    const html = await leer('index.html');
+    const js = await leer('js/script.js');
+    assert.ok(html.includes('id="disponibilidad-viva"'), 'falta el contador de disponibilidad');
+    assert.ok(
+        html.includes('class="disponibilidad-viva oculto"'),
+        'el contador debe arrancar oculto hasta verificar datos',
+    );
+    assert.ok(js.includes('endpointAvailability') && js.includes('?mes='),
+        'el contador no consulta /api/availability por mes');
+    assert.ok(js.includes('datos.verificado !== true'),
+        'el contador debe exigir datos verificados (nunca inventar escasez)');
+});
+
 test('wrangler.toml documenta el binding D1 con la base creada', async () => {
     const w = await leer('wrangler.toml');
     assert.ok(w.includes('[[d1_databases]]'), 'falta el bloque d1_databases');
