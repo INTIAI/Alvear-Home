@@ -36,6 +36,8 @@ pages_build_output_dir = "dist"
 #      MP_ACCESS_TOKEN     token de Mercado Pago (producción)
 #      MP_WEBHOOK_SECRET   opcional: firma de webhooks. Activar
 #                         SOLO tras validar con cuenta de prueba
+#      MP_MODO_PRUEBA      opcional: 1 fuerza el checkout sandbox
+#                         (usar solo en Preview, nunca en producción)
 #      MAKE_RESERVA_URL    webhook del escenario de email de
 #                         confirmación (Make) — distinto del de
 #                         leads

@@ -14,4 +14,6 @@ MAKE_RESERVA_URL=https://hook.eu1.make.com/REEMPLAZAR
 MAKE_RESERVA_TOKEN=REEMPLAZAR
 MP_ACCESS_TOKEN=REEMPLAZAR
 MP_WEBHOOK_SECRET=REEMPLAZAR
+# Solo para pruebas: 1 fuerza el checkout sandbox de Mercado Pago.
+MP_MODO_PRUEBA=0
 PUBLIC_BASE_URL=http://localhost:8788

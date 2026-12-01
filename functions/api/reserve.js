@@ -217,6 +217,7 @@ export async function onRequest(context) {
             reserva,
             sena,
             descripcion,
+            modoPrueba: env.MP_MODO_PRUEBA === '1' || env.MP_MODO_PRUEBA === 'true',
         });
         if (!pref.ok) {
 
