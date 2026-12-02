@@ -3,6 +3,16 @@
 Plantillas HTML para los correos que dispara Make. No se compilan ni se
 sirven al público: viven acá como fuente de copiar y pegar.
 
+## Estado
+
+- Plantilla `reserva-confirmada.html` revisada y renderizada con los datos
+  reales del webhook (600 px, Gmail/Outlook/Apple Mail).
+- El circuito de pago de sandbox se probó completo: pago aprobado →
+  webhook firmado → reserva `pagada` en D1 (`payment_id` guardado).
+- **Pendiente:** pegar la plantilla en el escenario de Make y probar el
+  envío real a `alvearhomecolon@gmail.com`. Sin acceso al escenario no se
+  puede cerrar ese paso.
+
 ## `reserva-confirmada.html`
 
 Correo que sale cuando el webhook de Mercado Pago confirma el pago de la seña.
