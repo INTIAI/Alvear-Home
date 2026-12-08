@@ -22,7 +22,7 @@
 
 
 
-import { MAX_BODY_BYTES, chequearRateLimit } from '../../lib/lead-core.js';
+import { MAX_BODY_BYTES, chequearRateLimit, claveRateLimit } from '../../lib/lead-core.js';
 import {
     json, MSG_INVALIDA, MSG_FALLA, ipDe,
 } from '../../lib/api-http.js';
@@ -32,6 +32,7 @@ import {
 import * as store from '../../lib/reservas-store.js';
 import { obtenerPago } from '../../lib/mp-adapter.js';
 import { reenviarAMake } from '../../lib/make-adapter.js';
+import { logEvento } from '../../lib/observabilidad.js';
 
 const LIMITE_IP = 120;
 const VENTANA_IP_SEG = 600;
@@ -74,7 +75,8 @@ export async function onRequest(context) {
 
 
         const ip = ipDe(request);
-        const rl = await chequearRateLimit(env.RATE_KV, `mp:${ip}`, LIMITE_IP, VENTANA_IP_SEG);
+        const ipClave = await claveRateLimit(env.RATE_SALT, ip);
+        const rl = await chequearRateLimit(env.RATE_KV, `mp:${ipClave}`, LIMITE_IP, VENTANA_IP_SEG);
         if (!rl.permitido) {
             return json(429, { ok: false, error: MSG_INVALIDA }, {
                 'Retry-After': String(VENTANA_IP_SEG),
@@ -131,14 +133,18 @@ export async function onRequest(context) {
         });
         if (!consultado.ok) {
             if (consultado.motivo === 'api' && consultado.status === 404) {
-
                 return json(200, { ok: true });
+            }
+            if (consultado.motivo === 'api' && [401, 403, 429].includes(consultado.status)) {
+                // Credenciales/limite: es un problema nuestro, no del pago.
+                // 5xx para que Mercado Pago reintente la notificación.
+                logEvento('error', 'mp_credencial_rechazada', { status: consultado.status });
+                return json(503, { ok: false, error: MSG_FALLA });
             }
             if (consultado.motivo === 'api' && consultado.status < 500) {
-                console.error('mp-webhook: credenciales/config rechazadas por MP.');
+                logEvento('warn', 'mp_consulta_rechazada', { status: consultado.status });
                 return json(200, { ok: true });
             }
-
             return json(503, { ok: false, error: MSG_FALLA });
         }
 
@@ -164,11 +170,13 @@ export async function onRequest(context) {
 
 
         if (nuevo === ESTADOS.PAGADA) {
-
             const monedaOk = !pago.currency_id || pago.currency_id === 'ARS';
             const montoOk = pago.transaction_amount >= reserva.sena;
             if (!monedaOk || !montoOk) {
-                console.error(`mp-webhook: pago ${paymentId} no confirma (moneda=${pago.currency_id} monto=${pago.transaction_amount} seña=${reserva.sena}); requiere revisión manual.`);
+                logEvento('error', 'mp_monto_invalido', {
+                    reserva_id: reserva.id, pago_id: String(paymentId),
+                    moneda: pago.currency_id, monto: pago.transaction_amount, sena: reserva.sena,
+                });
                 await store.extenderBloqueo(env.D1, {
                     id: reserva.id,
                     hastaISO: bloqueoPagoPendiente(ahoraISO),
@@ -177,6 +185,67 @@ export async function onRequest(context) {
                 return json(200, { ok: true });
             }
 
+            const aplico = await store.transicionAPagada(env.D1, {
+                id: reserva.id,
+                checkin: reserva.checkin,
+                checkout: reserva.checkout,
+                ahoraISO,
+                paymentId: String(paymentId),
+            });
+
+            if (!aplico) {
+                // Puede ser un reintento de MP (ya estaba pagada) o un
+                // conflicto real de fechas. Distinguimos por estado actual.
+                const actual = await store.obtenerPorId(env.D1, reserva.id);
+                if (actual && actual.estado === ESTADOS.PAGADA) {
+                    return json(200, { ok: true });
+                }
+                logEvento('error', 'mp_conflicto_reserva', {
+                    reserva_id: reserva.id, pago_id: String(paymentId),
+                });
+                await store.extenderBloqueo(env.D1, {
+                    id: reserva.id,
+                    hastaISO: bloqueoPagoPendiente(ahoraISO),
+                    ahoraISO,
+                });
+                return json(200, { ok: true });
+            }
+
+            logEvento('info', 'reserva_pagada', {
+                reserva_id: reserva.id, pago_id: String(paymentId),
+            });
+            if (env.MAKE_RESERVA_URL) {
+                await reenviarAMake({
+                    url: env.MAKE_RESERVA_URL,
+                    token: env.MAKE_RESERVA_TOKEN,
+                    payload: {
+                        evento: 'reserva_confirmada',
+                        reserva: {
+                            id: reserva.id,
+                            nombre: reserva.nombre,
+                            correo: reserva.correo,
+                            checkin: reserva.checkin,
+                            checkout: reserva.checkout,
+                            noches: reserva.noches,
+                            personas: reserva.personas,
+                            sena: reserva.sena,
+                            importe_total: reserva.importe_total,
+                            moneda: reserva.moneda,
+                            checkin_fmt: fechaLarga(reserva.checkin),
+                            checkout_fmt: fechaLarga(reserva.checkout),
+                            sena_fmt: pesos(reserva.sena),
+                            importe_total_fmt: pesos(reserva.importe_total),
+                        },
+                    },
+                });
+            } else {
+                logEvento('warn', 'make_reserva_ausente', { reserva_id: reserva.id });
+            }
+            return json(200, { ok: true });
+        }
+
+
+        if (nuevo === ESTADOS.PENDIENTE) {
             const ocupadas = await store.buscarOcupadas(env.D1, {
                 checkin: reserva.checkin,
                 checkout: reserva.checkout,
@@ -184,59 +253,11 @@ export async function onRequest(context) {
                 exceptoId: reserva.id,
             });
             if (ocupadas.length > 0) {
-                console.error(`mp-webhook: CONFLICTO — fechas tomadas por otra reserva; pago ${paymentId} de ${reserva.id} requiere revisión manual.`);
-                await store.extenderBloqueo(env.D1, {
-                    id: reserva.id,
-                    hastaISO: bloqueoPagoPendiente(ahoraISO),
-                    ahoraISO,
+                logEvento('warn', 'mp_pendiente_conflicto', {
+                    reserva_id: reserva.id, pago_id: String(paymentId),
                 });
                 return json(200, { ok: true });
             }
-
-            const aplico = await store.transicionEstado(env.D1, {
-                id: reserva.id,
-                desde: [ESTADOS.PENDIENTE, ESTADOS.EXPIRADA],
-                a: ESTADOS.PAGADA,
-                ahoraISO,
-                paymentId: String(paymentId),
-            });
-
-
-
-            if (aplico) {
-                if (env.MAKE_RESERVA_URL) {
-                    await reenviarAMake({
-                        url: env.MAKE_RESERVA_URL,
-                        token: env.MAKE_RESERVA_TOKEN,
-                        payload: {
-                            evento: 'reserva_confirmada',
-                            reserva: {
-                                id: reserva.id,
-                                nombre: reserva.nombre,
-                                correo: reserva.correo,
-                                checkin: reserva.checkin,
-                                checkout: reserva.checkout,
-                                noches: reserva.noches,
-                                personas: reserva.personas,
-                                sena: reserva.sena,
-                                importe_total: reserva.importe_total,
-                                moneda: reserva.moneda,
-                                checkin_fmt: fechaLarga(reserva.checkin),
-                                checkout_fmt: fechaLarga(reserva.checkout),
-                                sena_fmt: pesos(reserva.sena),
-                                importe_total_fmt: pesos(reserva.importe_total),
-                            },
-                        },
-                    });
-                } else {
-                    console.warn('mp-webhook: MAKE_RESERVA_URL ausente; email no enviado.');
-                }
-            }
-            return json(200, { ok: true });
-        }
-
-
-        if (nuevo === ESTADOS.PENDIENTE) {
             await store.transicionEstado(env.D1, {
                 id: reserva.id,
                 desde: [ESTADOS.PENDIENTE, ESTADOS.EXPIRADA],

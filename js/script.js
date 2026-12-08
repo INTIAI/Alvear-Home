@@ -567,12 +567,12 @@ document.addEventListener('DOMContentLoaded', () => {
         };
 
         const prepararBoton = (boton, texto) => {
-            const original = boton.innerHTML;
+            const original = boton.textContent;
             boton.disabled = true;
             boton.innerText = texto;
             return () => {
                 boton.disabled = false;
-                boton.innerHTML = original;
+                boton.textContent = original;
             };
         };
 
@@ -587,7 +587,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 return;
             }
 
-            const contenidoOriginal = btnEnviarPresupuesto.innerHTML;
+            const contenidoOriginal = btnEnviarPresupuesto.textContent;
             let redirigiendo = false;
             btnEnviarPresupuesto.disabled = true;
             btnEnviarPresupuesto.innerText = "GENERANDO PAGO...";
@@ -643,7 +643,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!redirigiendo) {
                     setTimeout(() => {
                         btnEnviarPresupuesto.disabled = false;
-                        btnEnviarPresupuesto.innerHTML = contenidoOriginal;
+                        btnEnviarPresupuesto.textContent = contenidoOriginal;
                     }, 3000);
                 }
             }

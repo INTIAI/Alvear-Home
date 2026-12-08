@@ -234,10 +234,11 @@ test('availability modo mes: lista exacta de fechas ocupadas', async () => {
         id: 'mes-1', idempotency_key: 'mk-1', estado: ESTADOS.PAGADA, bloqueado_hasta: null,
     }));
     const r = await disponibilidad({
-        request: get('/api/availability?mes=2026-12-05', 'disp-mes'), env,
+        request: get('/api/availability?mes=2026-12', 'disp-mes'), env,
     });
     const d = await r.json();
     assert.equal(d.verificado, true);
+    assert.equal(r.headers.get('Cache-Control'), 'public, max-age=60, s-maxage=60');
     assert.deepEqual(
         d.fechas,
         ['2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14'],

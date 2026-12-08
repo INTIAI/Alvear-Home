@@ -1,4 +1,4 @@
-import { chequearRateLimit } from '../../lib/lead-core.js';
+import { chequearRateLimit, claveRateLimit } from '../../lib/lead-core.js';
 import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, ipDe } from '../../lib/api-http.js';
 import { initEsquema } from '../../lib/reservas-store.js';
 
@@ -15,7 +15,8 @@ export async function onRequest(context) {
         }
 
         const ip = ipDe(request);
-        const rl = await chequearRateLimit(env.RATE_KV, `tarifas:${ip}`, LIMITE_IP, VENTANA_IP_SEG);
+        const ipClave = await claveRateLimit(env.RATE_SALT, ip);
+        const rl = await chequearRateLimit(null, `tarifas:${ipClave}`, LIMITE_IP, VENTANA_IP_SEG);
         if (!rl.permitido) {
             return json(429, { ok: false, error: MSG_LIMITE }, {
                 'Retry-After': String(VENTANA_IP_SEG),
@@ -34,7 +35,9 @@ export async function onRequest(context) {
               ORDER BY prioridad DESC, datetime(fecha_desde)`,
         ).all();
 
-        return json(200, { ok: true, tarifas: results || [] });
+        return json(200, { ok: true, tarifas: results || [] }, {
+            'Cache-Control': 'public, max-age=60, s-maxage=60',
+        });
     } catch (e) {
         console.error('tarifas: error interno', e && e.message);
         return json(500, { ok: false, error: MSG_FALLA });

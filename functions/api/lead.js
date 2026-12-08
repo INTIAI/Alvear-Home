@@ -77,7 +77,8 @@ export async function onRequest(context) {
         const forward = await reenviarAMake({
             url: env.MAKE_WEBHOOK_URL,
             token: env.MAKE_WEBHOOK_TOKEN,
-            payload: { ...resultado.valor, ip_origen: ip },
+            // Solo el hash con sal: Make nunca recibe la IP en claro.
+            payload: { ...resultado.valor, ip_hash: ipClave },
         });
 
         if (!forward.ok) {

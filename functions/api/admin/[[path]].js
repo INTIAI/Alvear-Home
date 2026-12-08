@@ -10,6 +10,7 @@ import {
     armarCookieSesion,
     armarCookieBorrado,
 } from '../../../lib/admin-auth.js';
+import { logEvento } from '../../../lib/observabilidad.js';
 
 const LIMITE_MUTACION = 30;
 const LIMITE_LECTURA = 120;
@@ -38,6 +39,13 @@ function igualdadSegura(a, b) {
         dif |= (va[i] || 0) ^ (vb[i] || 0);
     }
     return dif === 0;
+}
+
+function bearerValido(env, request) {
+    const auth = (request.headers.get('authorization') || '').trim();
+    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    const esperado = (typeof env.ADMIN_TOKEN === 'string') ? env.ADMIN_TOKEN.trim() : '';
+    return !!(token && esperado && igualdadSegura(token, esperado));
 }
 
 function quien(env, request) {
@@ -151,8 +159,23 @@ export async function onRequest(context) {
 
         const ipClave = await claveRateLimit(env.RATE_SALT, ip);
         if (seccion === 'login' && request.method === 'POST') {
-            const rl = await chequearRateLimit(env.RATE_KV, `admin-login:${ipClave}`, 5, 900);
-            if (!rl.permitido) {
+            let permitido;
+            if (env.D1) {
+                // Contador atómico en D1: KV puede perder incrementos
+                // concurrentes y el brute force se evade.
+                await store.initEsquema(env.D1, true);
+                const rl = await store.consumirRateLimit(env.D1, {
+                    clave: `login:${ipClave}`,
+                    limite: 5,
+                    ventanaSeg: 900,
+                });
+                permitido = rl.permitido;
+            } else {
+                const rl = await chequearRateLimit(env.RATE_KV, `admin-login:${ipClave}`, 5, 900);
+                permitido = rl.permitido;
+            }
+            if (!permitido) {
+                logEvento('warn', 'admin_login_limite', { ip_hash: ipClave });
                 return json(429, { ok: false, error: MSG_LIMITE }, { 'Retry-After': '900' });
             }
         } else {
@@ -170,11 +193,10 @@ export async function onRequest(context) {
             if (origin && origin !== url.origin) {
                 return json(403, { ok: false, error: MSG_INVALIDA });
             }
-            if (!origin) {
-                const auth = request.headers.get('authorization') || '';
-                if (!auth.startsWith('Bearer ')) {
-                    return json(403, { ok: false, error: MSG_INVALIDA });
-                }
+            if (!origin && !bearerValido(env, request)) {
+                // Sin Origin solo se acepta server-to-server con el token
+                // real: un Bearer inventado no alcanza para saltear CSRF.
+                return json(403, { ok: false, error: MSG_INVALIDA });
             }
         }
 
@@ -188,6 +210,7 @@ export async function onRequest(context) {
                 ok = igualdadSegura(clave, env.ADMIN_TOKEN.trim());
             }
             if (!ok) {
+                logEvento('warn', 'admin_login_fallido', { ip_hash: ipClave });
                 return json(401, { ok: false, error: 'Clave incorrecta.' });
             }
             const secreto = secretoSesion(env);
@@ -248,6 +271,7 @@ export async function onRequest(context) {
                     id, estado: cuerpo.estado, ahoraISO,
                 });
                 if (!aplico) return json(404, { ok: false, error: 'Reserva no encontrada.' });
+                logEvento('info', 'admin_reserva_estado', { reserva_id: id, estado: cuerpo.estado });
                 return json(200, { ok: true });
             }
             return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'GET, POST' });
@@ -282,6 +306,7 @@ export async function onRequest(context) {
                     }
                     throw e;
                 }
+                logEvento('info', 'admin_tarifa_creada', { tarifa_id: tarifa.id });
                 return json(200, { ok: true, tarifa });
             }
             if (id && request.method === 'PUT') {
@@ -298,11 +323,13 @@ export async function onRequest(context) {
                 if (cuerpo.fecha_hasta !== undefined) cambios.fecha_hasta = cuerpo.fecha_hasta;
                 const cambios_ = await store.actualizarTarifa(env.D1, { id, cambios, ahoraISO });
                 if (!cambios_) return json(404, { ok: false, error: 'Tarifa no encontrada.' });
+                logEvento('info', 'admin_tarifa_actualizada', { tarifa_id: id });
                 return json(200, { ok: true });
             }
             if (id && request.method === 'DELETE') {
                 const cambios_ = await store.eliminarTarifa(env.D1, id);
                 if (!cambios_) return json(404, { ok: false, error: 'Tarifa no encontrada.' });
+                logEvento('info', 'admin_tarifa_eliminada', { tarifa_id: id });
                 return json(200, { ok: true });
             }
             return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'GET, POST, PUT, DELETE' });
@@ -333,14 +360,32 @@ export async function onRequest(context) {
                     }
                     throw e;
                 }
+                logEvento('info', 'admin_bloqueo_creado', { bloqueo_id: bloqueo.id });
                 return json(200, { ok: true, bloqueo });
             }
             if (id && request.method === 'DELETE') {
                 const cambios_ = await store.eliminarBloqueo(env.D1, id);
                 if (!cambios_) return json(404, { ok: false, error: 'Bloqueo no encontrado.' });
+                logEvento('info', 'admin_bloqueo_eliminado', { bloqueo_id: id });
                 return json(200, { ok: true });
             }
             return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'GET, POST, DELETE' });
+        }
+
+        if (seccion === 'mantenimiento' && id === 'purgar') {
+            if (request.method !== 'POST') {
+                return json(405, { ok: false, error: MSG_INVALIDA }, { Allow: 'POST' });
+            }
+            const cuerpo = await leerCuerpo(request);
+            const dias = enteroEnRango(Number(cuerpo?.dias ?? 365), 30, 3650)
+                ? Number(cuerpo?.dias ?? 365)
+                : 365;
+            const antesISO = new Date(Date.now() - dias * 86_400_000).toISOString();
+            const anonimizadas = await store.anonimizarReservasAntiguas(env.D1, {
+                antesISO, ahoraISO, limite: 500,
+            });
+            logEvento('info', 'admin_purga_pii', { anonimizadas, dias });
+            return json(200, { ok: true, anonimizadas });
         }
 
         if (seccion === 'calendario' && request.method === 'GET') {

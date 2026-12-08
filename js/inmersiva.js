@@ -222,13 +222,32 @@ const Inmersiva = (() => {
             overlay.setAttribute('role', 'dialog');
             overlay.setAttribute('aria-modal', 'true');
             overlay.setAttribute('aria-label', 'Galería de imágenes');
-            overlay.innerHTML = `
-                <button class="lightbox-cerrar" type="button" aria-label="Cerrar galería">✕</button>
-                <button class="lightbox-btn lightbox-anterior" type="button" aria-label="Imagen anterior">‹</button>
-                <img alt="${(imagenFoco?.alt || 'Vista del refugio').replace(/"/g, '')}">
-                <button class="lightbox-btn lightbox-siguiente" type="button" aria-label="Imagen siguiente">›</button>
-                <p class="lightbox-pie" aria-live="polite"></p>
-            `;
+            const btnCerrar = document.createElement('button');
+            btnCerrar.className = 'lightbox-cerrar';
+            btnCerrar.type = 'button';
+            btnCerrar.setAttribute('aria-label', 'Cerrar galería');
+            btnCerrar.textContent = '✕';
+
+            const btnAnterior = document.createElement('button');
+            btnAnterior.className = 'lightbox-btn lightbox-anterior';
+            btnAnterior.type = 'button';
+            btnAnterior.setAttribute('aria-label', 'Imagen anterior');
+            btnAnterior.textContent = '‹';
+
+            const imagenGrande = document.createElement('img');
+            imagenGrande.alt = imagenFoco?.alt || 'Vista del refugio';
+
+            const btnSiguiente = document.createElement('button');
+            btnSiguiente.className = 'lightbox-btn lightbox-siguiente';
+            btnSiguiente.type = 'button';
+            btnSiguiente.setAttribute('aria-label', 'Imagen siguiente');
+            btnSiguiente.textContent = '›';
+
+            const pie = document.createElement('p');
+            pie.className = 'lightbox-pie';
+            pie.setAttribute('aria-live', 'polite');
+
+            overlay.append(btnCerrar, btnAnterior, imagenGrande, btnSiguiente, pie);
             document.body.appendChild(overlay);
             document.body.classList.add('lightbox-abierto');
 
@@ -296,7 +315,14 @@ const Inmersiva = (() => {
                 return;
             }
 
-            contenedor.innerHTML = `🌿 <strong>${noches}</strong> ${noches === 1 ? 'noche seleccionada' : 'noches seleccionadas'}`;
+            contenedor.textContent = '';
+            contenedor.appendChild(document.createTextNode('🌿 '));
+            const fuerte = document.createElement('strong');
+            fuerte.textContent = String(noches);
+            contenedor.appendChild(fuerte);
+            contenedor.appendChild(document.createTextNode(
+                noches === 1 ? ' noche seleccionada' : ' noches seleccionadas',
+            ));
             contenedor.classList.remove('oculto');
             contenedor.classList.add('visible');
         };
@@ -321,9 +347,25 @@ const Inmersiva = (() => {
                 svg.setAttribute('class', 'exito-check');
                 svg.setAttribute('viewBox', '0 0 52 52');
                 svg.setAttribute('aria-hidden', 'true');
-                svg.innerHTML =
-                    '<circle cx="26" cy="26" r="24" fill="none" stroke="#25D366" stroke-width="2.5" opacity="0.55"/>' +
-                    '<path class="check-trazo" d="M15 27 L23 35 L38 19" fill="none" stroke="#25D366" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
+                const circulo = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circulo.setAttribute('cx', '26');
+                circulo.setAttribute('cy', '26');
+                circulo.setAttribute('r', '24');
+                circulo.setAttribute('fill', 'none');
+                circulo.setAttribute('stroke', '#25D366');
+                circulo.setAttribute('stroke-width', '2.5');
+                circulo.setAttribute('opacity', '0.55');
+
+                const trazo = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                trazo.setAttribute('class', 'check-trazo');
+                trazo.setAttribute('d', 'M15 27 L23 35 L38 19');
+                trazo.setAttribute('fill', 'none');
+                trazo.setAttribute('stroke', '#25D366');
+                trazo.setAttribute('stroke-width', '3.5');
+                trazo.setAttribute('stroke-linecap', 'round');
+                trazo.setAttribute('stroke-linejoin', 'round');
+
+                svg.append(circulo, trazo);
                 mensaje.prepend(svg);
             }
             if (!visible) animado = false;

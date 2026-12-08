@@ -50,7 +50,7 @@ test('initEsquema es idempotente (dos veces no falla)', async () => {
     await store.initEsquema(d1, true);
     await store.initEsquema(d1, true);
     const tablas = d1._sql("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name");
-    assert.deepEqual(tablas.map((t) => t.name), ['bloqueos', 'reservas', 'tarifas']);
+    assert.deepEqual(tablas.map((t) => t.name), ['bloqueos', 'rate_limits', 'reservas', 'tarifas']);
 });
 
 // ------------------------------------------------------------
@@ -248,7 +248,9 @@ test('extenderBloqueo solo toca reservas pendientes', async () => {
     await store.extenderBloqueo(d1, { id: 'paga', hastaISO: '2026-11-15T12:00:00.000Z', ahoraISO: AHORA });
     assert.equal((await store.obtenerPorId(d1, 'paga')).bloqueado_hasta, null, 'pagada no se toca');
 
-    await store.crearReserva(d1, reservaBase({ id: 'pend', idempotency_key: 'kpend' }));
+    await store.crearReserva(d1, reservaBase({
+        id: 'pend', idempotency_key: 'kpend', checkin: '2027-01-10', checkout: '2027-01-12',
+    }));
     await store.extenderBloqueo(d1, { id: 'pend', hastaISO: '2026-11-15T12:00:00.000Z', ahoraISO: AHORA });
     assert.equal((await store.obtenerPorId(d1, 'pend')).bloqueado_hasta, '2026-11-15T12:00:00.000Z');
 });

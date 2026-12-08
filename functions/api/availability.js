@@ -10,7 +10,7 @@
 
 
 
-import { chequearRateLimit, esFechaValida, nochesEntre } from '../../lib/lead-core.js';
+import { chequearRateLimit, claveRateLimit, esFechaValida, nochesEntre } from '../../lib/lead-core.js';
 import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, ipDe } from '../../lib/api-http.js';
 import { verificarDisponibilidad, fechasOcupadasEnRango, initEsquema } from '../../lib/reservas-store.js';
 
@@ -37,7 +37,10 @@ export async function onRequest(context) {
 
 
         const ip = ipDe(request);
-        const rl = await chequearRateLimit(env.RATE_KV, `disp:${ip}`, LIMITE_IP, VENTANA_IP_SEG);
+        const ipClave = await claveRateLimit(env.RATE_SALT, ip);
+        // Endpoint de lectura de alto tráfico: el límite vive en memoria
+        // del isolate para no gastar una escritura de KV por visitante.
+        const rl = await chequearRateLimit(null, `disp:${ipClave}`, LIMITE_IP, VENTANA_IP_SEG);
         if (!rl.permitido) {
             return json(429, { ok: false, error: MSG_LIMITE }, {
                 'Retry-After': String(VENTANA_IP_SEG),
@@ -56,12 +59,16 @@ export async function onRequest(context) {
 
         const mes = params.get('mes');
         if (mes !== null) {
-            if (!/^\d{4}-(0[1-9]|1[0-2])(-\d{2})?$/.test(mes)) {
+            if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
                 return json(400, { ok: false, error: MSG_INVALIDA });
             }
             const { desde, hasta } = rangoMes(mes);
             const fechas = await fechasOcupadasEnRango(env.D1, { desde, hasta, ahoraISO });
-            return json(200, { ok: true, verificado: true, fechas });
+            // El calendario del mes tolera 60 s de cache: es el mismo dato
+            // para todos y evita golpear D1 en cada carga de landing.
+            return json(200, { ok: true, verificado: true, fechas }, {
+                'Cache-Control': 'public, max-age=60, s-maxage=60',
+            });
         }
 
 

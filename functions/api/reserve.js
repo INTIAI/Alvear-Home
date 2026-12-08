@@ -28,6 +28,7 @@ import {
 } from '../../lib/reservas-core.js';
 import * as store from '../../lib/reservas-store.js';
 import { crearPreferencia } from '../../lib/mp-adapter.js';
+import { logEvento } from '../../lib/observabilidad.js';
 
 const LIMITE_IP = 5;
 const VENTANA_IP_SEG = 600;
@@ -115,7 +116,7 @@ export async function onRequest(context) {
                 return json(200, { ok: true, init_point: previa.mp_init_point });
             }
 
-            await store.eliminarReserva(env.D1, previa.id);
+            await store.expirarReserva(env.D1, { id: previa.id, ahoraISO });
         }
 
 
@@ -187,7 +188,7 @@ export async function onRequest(context) {
             creado_en: ahoraISO,
             actualizado_en: ahoraISO,
         };
-        const { creada, reserva: existente } = await store.crearReserva(env.D1, reserva);
+        const { creada, reserva: existente, conflicto } = await store.crearReserva(env.D1, reserva);
         if (!creada) {
 
 
@@ -195,19 +196,17 @@ export async function onRequest(context) {
             if (existente && existente.mp_init_point) {
                 return json(200, { ok: true, init_point: existente.mp_init_point });
             }
+            if (conflicto) {
+                logEvento('warn', 'reserva_conflicto', { reserva_id: id });
+                return json(422, {
+                    ok: false, errores: ['Esas fechas no están disponibles. Elegí otras.'],
+                });
+            }
             return json(502, { ok: false, error: MSG_FALLA });
         }
-
-
-        const ocupadas = await store.buscarOcupadas(env.D1, {
-            checkin: v.checkin, checkout: v.checkout, ahoraISO, exceptoId: id,
+        logEvento('info', 'reserva_creada', {
+            reserva_id: id, noches: v.noches, personas: v.personas,
         });
-        if (ocupadas.length > 0) {
-            await store.eliminarReserva(env.D1, id);
-            return json(422, {
-                ok: false, errores: ['Esas fechas no están disponibles. Elegí otras.'],
-            });
-        }
 
 
         const descripcion = `Alvear Home Colón — estadía del ${corta(v.checkin)} al ${corta(v.checkout)} (seña)`;
@@ -220,8 +219,8 @@ export async function onRequest(context) {
             modoPrueba: env.MP_MODO_PRUEBA === '1' || env.MP_MODO_PRUEBA === 'true',
         });
         if (!pref.ok) {
-
-            await store.eliminarReserva(env.D1, id);
+            await store.expirarReserva(env.D1, { id, ahoraISO });
+            logEvento('warn', 'preferencia_fallida', { reserva_id: id, motivo: pref.motivo });
             if (pref.motivo === 'sin_token' || pref.motivo === 'sin_base') {
                 return json(503, {
                     ok: false, codigo: 'sin_pago', error: MSG_PROXIMAMENTE, fallback: 'lead',
