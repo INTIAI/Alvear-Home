@@ -31,6 +31,8 @@ Correo que sale cuando el webhook de Mercado Pago confirma el pago de la seña.
 
 El escenario tiene además un **módulo interno de aviso** (Gmail, solo para la titular) inmediatamente antes del correo al huésped: asunto “Nueva reserva confirmada · {id}” y resumen con huésped, fechas, teléfono, seña, saldo y total. Si el correo al huésped falla después, el aviso interno ya salió. El correo al huésped mantiene además a la titular en copia (`cc`). Fuente de la plantilla interna: `emails/aviso-interno.html`. Ambas plantillas van blindadas para clientes de correo (600 px con `width` fijo, `bgcolor` además de CSS, `color-scheme: dark only`, anchos de columna explícitos en el detalle).
 
+**Grupos de 3+ personas (leads):** el cuerpo y el asunto los arma el servidor según `grupo` (`lib/email-grupos.js`: 3 personas = evaluación con colchón extra y seña de 1 noche vía WhatsApp; más de 3 = mensaje honesto de capacidad). Los HTML en `emails/grupo-3-personas.html` y `emails/grupo-mas-de-3.html` son la referencia de diseño aprobada de esos textos. En Make corre un solo módulo de grupo (filtro por `grupo` del servidor) antes del email propio de INTI AI, que solo corre con token válido.
+
 ### Payload que manda la app
 
 `functions/api/mp-webhook.js` envía:
