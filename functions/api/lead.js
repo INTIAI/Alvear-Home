@@ -20,6 +20,7 @@ import {
     claveRateLimit,
 } from '../../lib/lead-core.js';
 import { reenviarAMake } from '../../lib/make-adapter.js';
+import { asuntoParaGrupo, cuerpoParaGrupo } from '../../lib/email-grupos.js';
 import {
     json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, validarPedidoPublico,
 } from '../../lib/api-http.js';
@@ -78,7 +79,14 @@ export async function onRequest(context) {
             url: env.MAKE_WEBHOOK_URL,
             token: env.MAKE_WEBHOOK_TOKEN,
             // Solo el hash con sal: Make nunca recibe la IP en claro.
-            payload: { ...resultado.valor, ip_hash: ipClave },
+            // asunto/cuerpo los arma el servidor según el grupo (3 o más
+            // de 3); para el resto van vacíos y Make no envía nada.
+            payload: {
+                ...resultado.valor,
+                ip_hash: ipClave,
+                asunto_email: asuntoParaGrupo(resultado.valor.grupo),
+                cuerpo_html: cuerpoParaGrupo(resultado.valor),
+            },
         });
 
         if (!forward.ok) {

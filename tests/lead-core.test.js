@@ -17,6 +17,7 @@ import {
     resetearRateLimitMemoria,
     MAX_NOCHES,
 } from '../lib/lead-core.js';
+import { asuntoParaGrupo, cuerpoParaGrupo } from '../lib/email-grupos.js';
 
 const HOY = '2026-11-13';
 
@@ -211,4 +212,20 @@ test('rate limit: la clave deriva un hash con sal y nunca contiene la IP', async
     assert.notEqual(clave, conOtraSal, 'la sal cambia el hash');
     const sinSal = await claveRateLimit(undefined, ip);
     assert.match(sinSal, /^[0-9a-f]{64}$/, 'sin RATE_SALT igual hashea');
+});
+
+test('email de grupo: asunto y cuerpo según grupo, con datos dinámicos', () => {
+    const base = { nombre: 'Juana', checkin: '2027-11-18', checkout: '2027-11-24', personas: 6, grupo: 'mayor3' };
+    assert.equal(asuntoParaGrupo('mayor3'), 'Sobre tu solicitud · Alvear Home');
+    assert.equal(asuntoParaGrupo('3'), 'Tu solicitud para 3 personas · Alvear Home');
+    assert.equal(asuntoParaGrupo('estandar'), '');
+
+    const mayor = cuerpoParaGrupo(base);
+    assert.ok(mayor.includes('Juana') && mayor.includes('2027-11-18') && mayor.includes('>6<'), 'dinámicos presentes');
+    assert.ok(mayor.includes('mensaje honesto') || mayor.includes('Mensaje honesto'));
+    assert.ok(!mayor.includes('{{'), 'sin variables sin resolver');
+
+    const tres = cuerpoParaGrupo({ ...base, personas: 3, grupo: '3' });
+    assert.ok(tres.includes('colch') && tres.includes('wa.me/5491126311635'));
+    assert.equal(cuerpoParaGrupo({ ...base, grupo: 'estandar' }), '');
 });
