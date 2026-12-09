@@ -3,10 +3,16 @@
 Landing + motor de reservas + panel admin. Vanilla HTML/CSS/JS (zero-dep), Cloudflare Pages Functions, D1, KV, Mercado Pago y Make.
 Copy, mensajes de error y asserts en **español rioplatense**: preservarlo.
 
+## Estado actual (09/12/2026)
+
+- Producción (`alvear-home.pages.dev`): hardening deployado; **modo espera activo** (`RESERVAS_MODO_ESPERA=1`): la disponibilidad pública se muestra ocupada con mensaje de marketing y `/api/reserve` deriva a consulta. El panel admin funciona normalmente.
+- Detalle vivo (reservas, bloqueantes, backups): `pendientes/OPERATIVA.md` § Estado. **Al retomar una sesión, leer eso primero.**
+- Repo público: `INTIAI/Alvear-Home-Landing` (renombrado; el remoto `origin` ya apunta ahí). Única rama: `main`.
+
 ## Comandos (únicos oficiales)
 
 - `npm test` — `node --test` con **lista explícita**. Un test nuevo NO corre hasta agregarlo al script.
-- `npm run check` — `node --check` sobre los 17 archivos JS. **No hay linter, formatter ni typecheck.**
+- `npm run check` — `node --check` sobre la lista completa de JS (ver script `check` en `package.json`). **No hay linter, formatter ni typecheck.**
 - `npm run dev` — build + `wrangler pages dev` en :8788.
 - `npm run deploy` — build + deploy a Cloudflare Pages.
 - `npm run admin:hash -- "clave"` — hash PBKDF2 del panel.
@@ -21,6 +27,7 @@ Verificación completa: `npm run check && npm test`.
 - No precios, testimonios ni escasez sin aprobación de la titular.
 - Secretos solo en Secrets/.dev.vars. Nunca en HTML, JS, CSS ni docs.
 - No deploy, no D1 productiva, no mails reales sin pedido explícito.
+- Modo espera: no tocar `RESERVAS_MODO_ESPERA` ni el copy de disponibilidad (`MSG_ESPERA`) sin pedido explícito. Hoy está activo en producción hasta implementar con la cliente.
 
 ## Mapa de contexto
 
@@ -62,6 +69,20 @@ Definición de terminado: `pendientes/contexto/ACEPTACION.md`.
 - El webhook de Make no debe aparecer en archivos de cliente (hay test que lo escanea).
 - `js/script.js` duplica la cotización de `lib/reservas-core.js` para el resumen previo: si cambia una regla, sincronizar a mano.
 - `pendientes/` está gitignored: no se commitea ni se sirve.
+- Wrangler: usar el global instalado (`wrangler`), no `npx wrangler` (reinstala y cuelga). La sesión OAuth vive en `%APPDATA%\xdg.config\.wrangler\`, no en `~/.wrangler`.
+- Push a GitHub puede dar HTTP 408 en esta red: reintentar; el pack es chico (~14 MiB).
+- La UI de Make puede quedar en blanco (esqueleto): la API `/api/v2` con la sesión del navegador funciona igual. Técnica completa en `pendientes/contexto/OPERACION.md` § Make.
+- `RESERVAS_MODO_ESPERA=1` (solo producción): availability muestra todo ocupado y reserve deriva a consulta. Sin la variable, comportamiento normal (así corren los tests).
+
+## Al cerrar una sesión (anti-compactación)
+
+El chat se puede compactar o perder: el estado vive en archivos, no en la conversación.
+
+1. Actualizar `pendientes/OPERATIVA.md` § Estado (qué cambió, qué quedó pendiente, próximos pasos).
+2. Si hubo una decisión o un aprendizaje, agregarlo a la bitácora de `pendientes/contexto/APRENDIZAJE.md`.
+3. Commitear repo público y repo de contexto (cuando aplique) y verificar: `npm run check && npm test` + probes del cambio.
+
+Al retomar una sesión: leer este archivo + `pendientes/contexto/OPERACION.md` solo si la tarea lo necesita + `pendientes/OPERATIVA.md` § Estado siempre.
 
 ## Notas
 

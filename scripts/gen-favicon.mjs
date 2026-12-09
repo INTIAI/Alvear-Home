@@ -3,7 +3,7 @@
 // Monograma "A" champagne sobre obsidiana, estilo de la marca.
 // Genera PNGs con codificación PNG a mano (zlib nativo) y el
 // SVG vectorial. Ejecutar: node scripts/gen-favicon.mjs
-// Salidas: assets/favicon.svg · favicon-64/180/192.png
+// Salidas: assets/favicon.svg · favicon-64/180.png
 // ============================================================
 
 import { deflateSync } from 'node:zlib';
@@ -138,7 +138,7 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role=
 // ------------------------------------------------------------
 await mkdir(destino, { recursive: true });
 
-for (const tam of [192, 180, 64]) {
+for (const tam of [180, 64]) {
     const archivo = `favicon-${tam}.png`;
     await writeFile(join(destino, archivo), png(tam, tam, render(tam)));
     console.log(`✓ assets/${archivo} (${tam}×${tam})`);

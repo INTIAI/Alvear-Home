@@ -270,8 +270,7 @@ test('favicon nuevo referenciado y presente (los viejos, eliminados)', async () 
     assert.ok(index.includes('assets/favicon-64.png'), 'falta fallback PNG64');
     assert.ok(index.includes('assets/favicon-180.png'), 'falta apple-touch-icon');
     for (const archivo of [
-        'assets/favicon.svg', 'assets/favicon-64.png',
-        'assets/favicon-180.png', 'assets/favicon-192.png',
+        'assets/favicon.svg', 'assets/favicon-64.png', 'assets/favicon-180.png',
     ]) {
         assert.ok(await existe(archivo), `falta ${archivo}`);
     }
