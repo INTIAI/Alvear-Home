@@ -215,7 +215,7 @@ export async function onRequest(context) {
                 reserva_id: reserva.id, pago_id: String(paymentId),
             });
             if (env.MAKE_RESERVA_URL) {
-                await reenviarAMake({
+                const envio = await reenviarAMake({
                     url: env.MAKE_RESERVA_URL,
                     token: env.MAKE_RESERVA_TOKEN,
                     payload: {
@@ -241,6 +241,14 @@ export async function onRequest(context) {
                         },
                     },
                 });
+                if (!envio.ok) {
+                    // La reserva ya quedó pagada en D1/panel: si Make no
+                    // acepta el aviso, queda rastro en los logs del Worker
+                    // para reenviar/revisar (ver OPERACION § contingencia).
+                    logEvento('error', 'make_reserva_fallida', {
+                        reserva_id: reserva.id, status: envio.status,
+                    });
+                }
             } else {
                 logEvento('warn', 'make_reserva_ausente', { reserva_id: reserva.id });
             }

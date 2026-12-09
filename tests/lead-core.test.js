@@ -37,6 +37,7 @@ test('payload válido pasa y devuelve valor saneado', () => {
     assert.equal(r.valor.consent, true);
     assert.equal(r.valor.origen, 'Presupuesto Web Alvear');
     assert.equal(r.valor.personas_texto, '2', 'espejo texto para filtros de Make');
+    assert.equal(r.valor.grupo, 'estandar');
 });
 
 test('nombre inválido (números) rechaza', () => {
