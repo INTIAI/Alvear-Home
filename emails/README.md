@@ -29,7 +29,7 @@ Correo que sale cuando el webhook de Mercado Pago confirma el pago de la seña.
    el nombre que Make le da a la colección, el correo sale con el texto
    literal (es lo que está pasando hoy).
 
-El escenario tiene además un **módulo interno de aviso** (Gmail, solo para la titular) inmediatamente antes del correo al huésped: asunto “Nueva reserva confirmada · {id}” y resumen con huésped, fechas, teléfono, seña, saldo y total. Si el correo al huésped falla después, el aviso interno ya salió. El correo al huésped mantiene además a la titular en copia (`cc`).
+El escenario tiene además un **módulo interno de aviso** (Gmail, solo para la titular) inmediatamente antes del correo al huésped: asunto “Nueva reserva confirmada · {id}” y resumen con huésped, fechas, teléfono, seña, saldo y total. Si el correo al huésped falla después, el aviso interno ya salió. El correo al huésped mantiene además a la titular en copia (`cc`). Fuente de la plantilla interna: `emails/aviso-interno.html`. Ambas plantillas van blindadas para clientes de correo (600 px con `width` fijo, `bgcolor` además de CSS, `color-scheme: dark only`, anchos de columna explícitos en el detalle).
 
 ### Payload que manda la app
 
