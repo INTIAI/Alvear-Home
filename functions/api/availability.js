@@ -11,21 +11,12 @@
 
 
 import { chequearRateLimit, claveRateLimit, esFechaValida, nochesEntre, sumarDias } from '../../lib/lead-core.js';
-import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, MSG_ESPERA, modoEspera, ipDe } from '../../lib/api-http.js';
+import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, MSG_ESPERA, modoEspera, rangoDeMes, ipDe } from '../../lib/api-http.js';
 import { verificarDisponibilidad, fechasOcupadasEnRango, initEsquema } from '../../lib/reservas-store.js';
 
 const LIMITE_IP = 60;
 const VENTANA_IP_SEG = 600;
 
-
-function rangoMes(mes) {
-    const [a, m] = mes.split('-').map(Number);
-    const desde = `${a}-${String(m).padStart(2, '0')}-01`;
-    const hasta = m === 12
-        ? `${a + 1}-01-01`
-        : `${a}-${String(m + 1).padStart(2, '0')}-01`;
-    return { desde, hasta };
-}
 
 function todasLasFechas(desde, hasta) {
     const fechas = [];
@@ -74,7 +65,7 @@ export async function onRequest(context) {
             if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
                 return json(400, { ok: false, error: MSG_INVALIDA });
             }
-            const { desde, hasta } = rangoMes(mes);
+            const { desde, hasta } = rangoDeMes(mes);
             if (modoEspera(env)) {
                 return json(200, {
                     ok: true, verificado: true,

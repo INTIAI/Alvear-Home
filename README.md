@@ -1,44 +1,100 @@
-# 🌿 Alvear Home Colón — Ecosistema Digital & Orquestación de Reservas
+# Alvear Home Colón — Landing, reservas y panel admin
 
 **Sitio en producción:** https://alvear-home.pages.dev
 
-Este repositorio contiene la arquitectura, el código fuente y la lógica de integración backend de la plataforma oficial para **Alvear Home Colón**. Desarrollado bajo los estándares de ingeniería de software, ciberseguridad y automatización cognitiva de **INTI AI**.
+Landing + motor de reservas + panel de administración para Alvear Home
+(Colón, Entre Ríos). JavaScript vanilla **zero-dependency**: sin frameworks
+ni dependencias de runtime. Todo el código crítico vive del lado servidor.
 
-El proyecto trasciende la clásica *Landing Page* estática para convertirse en un **motor de captación orquestado**, combinando desarrollo nativo de alto rendimiento (Zero-Dependencies) con principios de Neuroventas y enrutamiento asíncrono de datos.
+## Arquitectura
 
----
+- **Front:** HTML/CSS/JS estático (`index.html`, `admin.html`, `css/`, `js/`).
+  CSP estricta sin `unsafe-inline` (ver `_headers`). Sin `<style>`,
+  `style=""`, `onclick` ni `<script>` inline.
+- **Backend:** Cloudflare Pages Functions (`functions/api/`):
+  - `lead` — consultas derivadas a Make.
+  - `availability` — disponibilidad verificada contra D1.
+  - `tarifas` — tarifas públicas activas.
+  - `reserve` — valida, cotiza en servidor, crea reserva pendiente
+    (bloqueo de fechas) y preferencia de Mercado Pago (Checkout Pro, seña).
+  - `mp-webhook` — confirma pagos: firma HMAC fail-closed, monto y moneda
+    validados, transiciones de estado guardadas e idempotentes.
+  - `admin/*` — panel `/admin`: login PBKDF2 + cookie de sesión firmada
+    HMAC; CRUD de reservas (estado), tarifas y bloqueos.
+- **Datos:** D1 (reservas, tarifas, bloqueos, rate límites atómicos) y KV
+  (rate limit de endpoints públicos). Esquema en `lib/reservas-store.js`.
+- **Integraciones:** Mercado Pago (cobro de seña) y Make (leads + email de
+  reserva confirmada). Las URLs de webhook y todos los secretos viven
+  **solo** en Cloudflare Pages Secrets (producción) o `.dev.vars` (local,
+  gitignored; ver `.dev.vars.example`). Nunca en el repo.
+- **Lógica de negocio:** solo en `lib/` (`reservas-core`, `lead-core`,
+  `reservas-store`, adapters de MP/Make, `admin-auth`, `api-http`).
+  `js/script.js` incluye un espejo cliente de la cotización para el resumen
+  previo; el importe final siempre lo confirma `/api/reserve`.
+- **Observabilidad:** `lib/observabilidad.js` emite logs JSON sin datos
+  personales (redacción de claves sensibles) y audita las mutaciones del panel.
 
-## 🚀 Arquitectura Técnica y Orquestación
+## Modo espera (hasta implementar con la cliente)
 
-Para garantizar escalabilidad, seguridad y tiempos de respuesta ultra-bajos, el ecosistema fue construido eludiendo frameworks pesados, apostando por una base sólida y auditable:
+Con `RESERVAS_MODO_ESPERA=1` en los Secrets de producción:
 
-* **JavaScript Vanilla (ES6+) y Fetch API:** Lógica de estado y peticiones asíncronas (`async/await`) manejadas nativamente. Reducción absoluta de dependencias de terceros, minimizando vectores de ataque y deuda técnica.
-* **Orquestación y Webhooks (Microservicios):** Integración directa con **Make.com** mediante un *Custom Webhook*. El front-end empaqueta la data validada (JSON payload) y la delega a un enrutador lógico en la nube, separando la capa de presentación de la lógica de negocio.
-* **Manejo de Errores y Resiliencia:** Bloques `try...catch...finally` implementados para prever fallos de red del cliente, asegurando una degradación elegante de la UI (User Interface) y recuperación automática del estado de los botones.
+- `/api/availability` muestra todas las fechas ocupadas con mensaje de
+  marketing (`MSG_ESPERA` en `lib/api-http.js`).
+- `/api/reserve` responde `503` con `codigo: 'pausa'` y derivación a
+  consulta/WhatsApp, sin crear reservas ni preferencias.
+- El panel `/admin` funciona normalmente.
 
----
+Para reactivar las reservas online: borrar ese secret en Cloudflare Pages
+y volver a deployar. El modo espera está **activo en producción desde el
+09/12/2026**.
 
-## 🧠 Neuroventas y Optimización de Conversión (CRO)
+## Comandos oficiales
 
-El código no solo procesa datos, sino que está diseñado bajo principios de ciencias cognitivas para guiar la decisión del usuario:
+```bash
+npm run check && npm test   # verificación completa (obligatoria)
+npm run dev                 # build + wrangler pages dev en :8788
+npm run deploy              # build + deploy a Cloudflare Pages
+npm run admin:hash -- "clave"   # hash PBKDF2 para ADMIN_PASSWORD_HASH
+```
 
-* **Fricción Cero en UI:** Despliegue dinámico de campos del formulario. El usuario se compromete con la acción ("Solicitar Presupuesto") antes de enfrentarse a la carga cognitiva de llenar sus datos personales.
-* **Copywriting Integrado en el Código:** Estados de botones dinámicos (`"ENVIANDO SOLICITUD..."`) y mensajes de error amigables. Eliminación de jerga técnica bancaria en favor de un lenguaje tangible (*"el valor de una noche"*), reduciendo el nivel de estrés en la etapa de pago.
-* **Validación en Tiempo Real:** Filtros lógicos que previenen errores humanos (ej. impedir que el *checkout* sea anterior al *check-in*) y protegen el embudo de ventas de grupos que excedan la capacidad del refugio.
+- `npm test` usa **lista explícita** de archivos en `package.json`: un test
+  nuevo no corre hasta agregarlo al script.
+- `npm run check` pasa `node --check` sobre todos los JS. No hay linter,
+  formatter ni typecheck.
+- El deploy es **siempre por Cloudflare Pages con Wrangler**
+  (`npm run deploy`); no hay GitHub Actions. `scripts/build.mjs` copia una
+  allowlist a `dist/` (nunca editar `dist/`, es generado): todo asset o
+  página nuevo debe agregarse ahí.
 
----
+## Estructura
 
-## 🔒 Pila de Seguridad (Defensa en Profundidad)
+```
+index.html, admin.html, privacidad.html, terminos.html   páginas
+css/ · js/ · assets/                                     front (sin dependencias)
+functions/api/                                           endpoints Pages Functions
+lib/                                                     lógica pura + store D1 + adapters
+emails/                                                  plantilla del email de confirmación
+scripts/                                                 build y utilidades (hash, secretos, fuentes)
+tests/                                                   suite hermética (node --test + node:sqlite)
+pendientes/                                              interno, gitignored, no se deploya
+```
 
-* **Sanitización Estricta (Regex):** Expresiones Regulares en el front-end que bloquean inyecciones XSS y caracteres inválidos antes de que el paquete de red sea construido. Protege la base de datos de los agentes orquestadores.
-* **Aislamiento de Inyección Visual:** Ausencia total de estilos en línea (*inline styles*). Separación absoluta entre la capa semántica (`HTML5`) y la capa de presentación (`CSS3`).
-* **Protección de Origen (Anti-Tabnabbing):** Todos los hipervínculos salientes a canales externos cuentan con los atributos de seguridad estricta `target="_blank" rel="noopener noreferrer"`.
+## Seguridad (resumen)
 
----
+- CSP sin `unsafe-inline`/`unsafe-eval`; cabeceras completas en `_headers`.
+- Validación y cotización autoritativas en servidor; el cliente no valida
+  nada crítico.
+- SQL siempre parametrizado; disponibilidad y confirmación de pago con
+  guardas atómicas en D1 (sin check-then-insert).
+- Webhook de Mercado Pago con HMAC y tolerancia de timestamp; sin secreto
+  configurado rechaza (fail-closed).
+- Secretos solo en Cloudflare Secrets / `.dev.vars`. Ningún secreto, token
+  ni URL de webhook en archivos del repo (el historial fue purgado).
 
-## 🏁 Escalabilidad y Futuro (AI-Ready)
+## Tests
 
-Este ecosistema ha sido diseñado modularmente para escalar. La infraestructura actual es la base ideal para la futura conexión de **Agentes de IA (LLMs)** en el flujo de Make.com. Gracias a la pureza de la extracción de datos, el sistema está preparado para que un agente cognitivo lea el *payload*, evalúe el perfil del cliente y redacte respuestas 100% hiper-personalizadas sin intervención humana.
-
----
-*Ingeniería, Marketing y Ecosistemas Digitales — INTI AI, 2026.*
+Suite hermética sin red ni servicios externos: `npm test`
+(186 tests al 09/12/2026, incluidos `tests/seguridad.test.js` de
+vulnerabilidad, escalabilidad, observabilidad y lógica, y los estáticos de
+`tests/static.test.js` que fijan CSP, cero `innerHTML` y ausencia de
+secretos en archivos de cliente).

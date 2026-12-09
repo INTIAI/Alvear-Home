@@ -114,7 +114,7 @@ function fetchMP(datos = PREFERENCIA_MP) {
 test('crearPreferencia (producción) usa init_point y no el sandbox', async () => {
     const { llamadas, fetchImpl } = fetchMP();
     const r = await crearPreferencia({
-        accessToken: 'APP_USR-real',
+        accessToken: 'token-mp-de-prueba',
         baseUrl: 'https://alvear-home.pages.dev',
         reserva: RESERVA_MP,
         sena: RESERVA_MP.sena,
@@ -127,7 +127,7 @@ test('crearPreferencia (producción) usa init_point y no el sandbox', async () =
 
     const { url, init } = llamadas[0];
     assert.equal(url, 'https://api.mercadopago.com/checkout/preferences');
-    assert.equal(init.headers.Authorization, 'Bearer APP_USR-real');
+    assert.equal(init.headers.Authorization, 'Bearer token-mp-de-prueba');
     assert.equal(init.headers['X-Idempotency-Key'], 'res-mp-1');
     const cuerpo = JSON.parse(init.body);
     assert.equal(cuerpo.items[0].unit_price, 19500);

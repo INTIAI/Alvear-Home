@@ -1,5 +1,5 @@
-import { chequearRateLimit, claveRateLimit } from '../../../lib/lead-core.js';
-import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, ipDe } from '../../../lib/api-http.js';
+import { chequearRateLimit, claveRateLimit, esFechaValida } from '../../../lib/lead-core.js';
+import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, rangoDeMes, ipDe } from '../../../lib/api-http.js';
 import * as store from '../../../lib/reservas-store.js';
 import { ESTADOS } from '../../../lib/reservas-core.js';
 import {
@@ -53,10 +53,7 @@ function quien(env, request) {
     // Cloudflare Access ya no está delante del panel y cualquiera puede
     // enviar ese header. La única vía es Bearer ADMIN_TOKEN o la cookie
     // de sesión firmada con SESSION_SECRET.
-    const auth = (request.headers.get('authorization') || '').trim();
-    const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
-    const esperado = (typeof env.ADMIN_TOKEN === 'string') ? env.ADMIN_TOKEN.trim() : '';
-    if (token && esperado && igualdadSegura(token, esperado)) return 'token';
+    if (bearerValido(env, request)) return 'token';
     const cookies = leerCookies(request);
     const sesion = cookies['alvear_admin'];
     const secreto = secretoSesion(env);
@@ -68,22 +65,6 @@ function quien(env, request) {
 
 function leerCuerpo(request) {
     return request.json().catch(() => null);
-}
-
-function rangoMes(mes) {
-    const [a, m] = mes.split('-').map(Number);
-    const desde = `${a}-${String(m).padStart(2, '0')}-01`;
-    const hasta = m === 12
-        ? `${a + 1}-01-01`
-        : `${a}-${String(m + 1).padStart(2, '0')}-01`;
-    return { desde, hasta };
-}
-
-function esFechaISO(valor) {
-    if (typeof valor !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
-    const [y, m, d] = valor.split('-').map(Number);
-    const dt = new Date(Date.UTC(y, m - 1, d));
-    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
 function enteroEnRango(valor, min, max) {
@@ -102,8 +83,8 @@ function validarTarifa(cuerpo, { parcial = false } = {}) {
     if ((!parcial && (!tieneDesde || !tieneHasta)) || (tieneDesde !== tieneHasta)) {
         return 'Indicá la fecha de inicio y la de fin.';
     }
-    if (tieneDesde && !esFechaISO(cuerpo.fecha_desde)) return 'La fecha de inicio no es válida.';
-    if (tieneHasta && !esFechaISO(cuerpo.fecha_hasta)) return 'La fecha de fin no es válida.';
+    if (tieneDesde && !esFechaValida(cuerpo.fecha_desde)) return 'La fecha de inicio no es válida.';
+    if (tieneHasta && !esFechaValida(cuerpo.fecha_hasta)) return 'La fecha de fin no es válida.';
     if (tieneDesde && tieneHasta && cuerpo.fecha_desde >= cuerpo.fecha_hasta) {
         return 'La fecha de fin debe ser posterior a la de inicio.';
     }
@@ -137,7 +118,7 @@ function validarRangoFechas(cuerpo) {
     if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
         return 'Datos inválidos.';
     }
-    if (!esFechaISO(cuerpo.fecha_desde) || !esFechaISO(cuerpo.fecha_hasta)) {
+    if (!esFechaValida(cuerpo.fecha_desde) || !esFechaValida(cuerpo.fecha_hasta)) {
         return 'Las fechas no son válidas.';
     }
     if (cuerpo.fecha_desde >= cuerpo.fecha_hasta) {
@@ -393,7 +374,7 @@ export async function onRequest(context) {
             if (!mes || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mes)) {
                 return json(400, { ok: false, error: MSG_INVALIDA });
             }
-            const { desde, hasta } = rangoMes(mes);
+            const { desde, hasta } = rangoDeMes(mes);
             const reservas = await store.listarReservas(env.D1, { desde, hasta });
             const todosBloqueos = await store.listarBloqueos(env.D1);
             const bloqueos = todosBloqueos.filter((b) => b.fecha_desde < hasta && b.fecha_hasta >= desde);
