@@ -602,6 +602,9 @@ test('webhook aprobado: pasa a pagada, dispara UN email y es idempotente', async
     assert.match(cuerpoMail.reserva.checkin_fmt, /10 de diciembre de\s?2026/);
     assert.equal(cuerpoMail.reserva.sena_fmt, fPesos.format(100000));
     assert.equal(cuerpoMail.reserva.importe_total_fmt, fPesos.format(500000));
+    assert.equal(cuerpoMail.reserva.saldo, 400000, 'saldo = total - seña');
+    assert.equal(cuerpoMail.reserva.saldo_fmt, fPesos.format(400000));
+    assert.equal(cuerpoMail.reserva.telefono, '');
     assert.match(cuerpoMail.reserva.sena_fmt, /100[.\s]?000/);
     assert.match(cuerpoMail.reserva.importe_total_fmt, /500[.\s]?000/);
 

@@ -25,8 +25,8 @@
 
         <tr>
           <td style="padding:36px 32px 8px;text-align:center;">
-            <div style="font-size:12px;letter-spacing:3px;color:#D4A373;text-transform:uppercase;">Confirmado</div>
-            <h1 style="margin:10px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.25;font-weight:normal;color:#F4EFE6;">Reserva confirmada</h1>
+            <div style="font-size:12px;letter-spacing:3px;color:#D4A373;text-transform:uppercase;">Fecha bloqueada · Todo listo</div>
+            <h1 style="margin:10px 0 0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.25;font-weight:normal;color:#F4EFE6;">Tu descanso ya tiene fecha</h1>
           </td>
         </tr>
 
@@ -36,36 +36,33 @@
               Hola <strong style="color:#F4EFE6;">{{1.reserva.nombre}}</strong>,
             </p>
             <p style="margin:12px 0 0;font-size:16px;line-height:1.65;color:#B9B2A8;">
-              ¡Listo! Tu reserva en Alvear Home Colón quedó confirmada. Ya registramos la seña; estos son los datos de tu estadía.
+              Ya podés empezar a bajar el ritmo: tu estadía en Alvear Home Colón está confirmada. Registramos tu seña y bloqueamos el refugio en exclusiva para ustedes; nadie más va a ocupar ese silencio durante esos días.
             </p>
           </td>
         </tr>
 
         <tr>
           <td style="padding:28px 32px 4px;">
+            <div style="font-size:11px;letter-spacing:3px;color:#D4A373;text-transform:uppercase;margin-bottom:12px;">Tu próxima pausa</div>
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#1C1917;border:1px solid #2E2924;border-radius:12px;">
               <tr>
-                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Check-in</td>
+                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Llegada (Check-in)</td>
                 <td align="right" style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:15px;color:#F4EFE6;font-weight:bold;">{{1.reserva.checkin_fmt}}</td>
               </tr>
               <tr>
-                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Check-out</td>
+                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Salida (Check-out)</td>
                 <td align="right" style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:15px;color:#F4EFE6;font-weight:bold;">{{1.reserva.checkout_fmt}}</td>
               </tr>
               <tr>
-                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Noches</td>
-                <td align="right" style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:15px;color:#F4EFE6;font-weight:bold;">{{1.reserva.noches}}</td>
+                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Estadía</td>
+                <td align="right" style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:15px;color:#F4EFE6;font-weight:bold;">{{1.reserva.noches}} noches · {{1.reserva.personas}} huéspedes · total privacidad</td>
               </tr>
               <tr>
-                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Personas</td>
-                <td align="right" style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:15px;color:#F4EFE6;font-weight:bold;">{{1.reserva.personas}}</td>
-              </tr>
-              <tr>
-                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Seña abonada</td>
+                <td style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:14px;color:#B9B2A8;">Seña confirmada</td>
                 <td align="right" style="padding:16px 20px;border-bottom:1px solid #2E2924;font-size:15px;color:#D4A373;font-weight:bold;">{{1.reserva.sena_fmt}}</td>
               </tr>
               <tr>
-                <td style="padding:16px 20px;font-size:14px;color:#B9B2A8;">Importe total</td>
+                <td style="padding:16px 20px;font-size:14px;color:#B9B2A8;">Valor total de la experiencia</td>
                 <td align="right" style="padding:16px 20px;font-size:15px;color:#F4EFE6;font-weight:bold;">{{1.reserva.importe_total_fmt}}</td>
               </tr>
             </table>
@@ -75,25 +72,34 @@
         <tr>
           <td style="padding:20px 32px 0;">
             <p style="margin:0;font-size:14px;line-height:1.6;color:#8F877D;">
-              El saldo se abona al check-in. Si querés cambiar algo o tenés una duda, respondé este correo y te ayudamos.
+              Para que no pienses en nada: el saldo restante ({{1.reserva.saldo_fmt}}) lo resolvemos recién cuando llegues y te entreguemos las llaves. Unos días antes del viaje te vamos a escribir con la ubicación exacta, el acceso independiente y algunas recomendaciones locales para disfrutar el río y las termas a tu ritmo.
+            </p>
+            <p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:#8F877D;">
+              Si querés sumar algún pedido especial o hacer un ajuste, simplemente respondé este correo: estamos del otro lado para ayudarte.
             </p>
           </td>
         </tr>
 
         <tr>
-          <td align="center" style="padding:28px 32px 34px;">
+          <td align="center" style="padding:28px 32px 8px;">
             <a href="https://alvear-home.pages.dev/#contacto" style="display:inline-block;background-color:#E85D38;color:#FFFFFF;text-decoration:none;font-size:14px;font-weight:bold;letter-spacing:0.5px;padding:14px 30px;border-radius:999px;">Ver mi reserva</a>
           </td>
         </tr>
 
         <tr>
-          <td align="center" style="padding:24px 32px 32px;border-top:1px solid #2E2924;">
-            <p style="margin:0 0 6px;font-family:Georgia,'Times New Roman',serif;font-size:16px;color:#F4EFE6;">¡Te esperamos!</p>
-            <p style="margin:0;font-size:12px;letter-spacing:2px;color:#D4A373;text-transform:uppercase;">Alvear Home Colón</p>
-            <p style="margin:16px 0 0;font-size:12px;line-height:1.6;color:#6F6961;">
-              Reserva {{1.reserva.id}}<br>
-              Colón, Entre Ríos, Argentina · Refugio privado<br>
-              Entre el río y las termas
+          <td style="padding:12px 32px 0;">
+            <p style="margin:0;font-size:15px;line-height:1.6;color:#B9B2A8;">
+              Nos vemos pronto en Colón,<br>
+              <strong style="font-family:Georgia,'Times New Roman',serif;font-size:17px;color:#F4EFE6;">Alvear Home</strong>
+            </p>
+          </td>
+        </tr>
+
+        <tr>
+          <td align="center" style="padding:24px 32px 32px;border-top:1px solid #2E2924;margin-top:24px;">
+            <p style="margin:0;font-size:12px;line-height:1.6;color:#6F6961;">
+              Código de reserva: {{1.reserva.id}}<br>
+              Colón, Entre Ríos · Refugio privado entre el río y las termas
             </p>
           </td>
         </tr>
