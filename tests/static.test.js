@@ -343,18 +343,15 @@ test('los endpoints de reservas existen y el contrato del cliente está cableado
     assert.ok(html.includes('id="aviso-pago"'), 'falta el aviso de retorno de pago (?pago=)');
 });
 
-test('contadores de disponibilidad: markup real y sin números fabricados', async () => {
+test('sin contador de noches libres: la disponibilidad se consulta por fechas', async () => {
     const html = await leer('index.html');
     const js = await leer('js/script.js');
-    assert.ok(html.includes('id="disponibilidad-viva"'), 'falta el contador de disponibilidad');
-    assert.ok(
-        html.includes('class="disponibilidad-viva oculto"'),
-        'el contador debe arrancar oculto hasta verificar datos',
-    );
-    assert.ok(js.includes('endpointAvailability') && js.includes('?mes='),
-        'el contador no consulta /api/availability por mes');
-    assert.ok(js.includes('datos.verificado !== true'),
-        'el contador debe exigir datos verificados (nunca inventar escasez)');
+    assert.ok(!html.includes('disponibilidad-viva'),
+        'el contador de noches libres fue retirado de la home');
+    assert.ok(!js.includes('disponibilidadViva') && !js.includes('noches libres'),
+        'script.js ya no publica contadores de noches libres');
+    assert.ok(js.includes('endpointAvailability') && js.includes('datos.mensaje'),
+        'la consulta por fechas usa el mensaje del servidor (modo espera)');
 });
 
 test('wrangler.toml documenta el binding D1 con la base creada', async () => {

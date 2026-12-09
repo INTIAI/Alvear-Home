@@ -10,10 +10,14 @@ import { createHmac } from 'node:crypto';
 
 import * as store from '../lib/reservas-store.js';
 import { ESTADOS } from '../lib/reservas-core.js';
+import { onRequest as disponibilidad } from '../functions/api/availability.js';
+import { onRequest as reservar } from '../functions/api/reserve.js';
 import { logEvento, redactar } from '../lib/observabilidad.js';
 import { crearD1 } from './helpers/sqlite-d1.js';
 import {
     resetearRateLimitMemoria,
+    hoyEnNegocio,
+    sumarDias,
 } from '../lib/lead-core.js';
 
 const AHORA = '2026-12-08T10:00:00.000Z';
@@ -199,4 +203,86 @@ test('vulnerabilidad: idempotency_key vacía no colisiona (índice ignora "")', 
     assert.equal(b.creada, true, 'clave vacía no colisiona con otra clave vacía');
     const filas = d1._sql('SELECT id FROM reservas');
     assert.equal(filas.length, 2, 'dos filas distintas sin clave de idempotencia');
+});
+
+// ============================================================
+// MODO ESPERA — hasta implementar con la cliente (RESERVAS_MODO_ESPERA=1)
+// ============================================================
+
+function envModoEspera() {
+    store.resetearEsquema();
+    resetearRateLimitMemoria();
+    return {
+        RATE_KV: undefined,
+        D1: crearD1(),
+        MP_ACCESS_TOKEN: 'token-test',
+        PUBLIC_BASE_URL: 'https://alvear.test',
+        RESERVAS_MODO_ESPERA: '1',
+    };
+}
+
+test('modo espera: el mes se muestra completo como ocupado, con mensaje', async () => {
+    const env = envModoEspera();
+    const r = await disponibilidad({
+        request: new Request('https://alvear.test/api/availability?mes=2026-12', {
+            headers: { 'cf-connecting-ip': 'espera-mes' },
+        }),
+        env,
+    });
+    assert.equal(r.status, 200);
+    const d = await r.json();
+    assert.equal(d.verificado, true);
+    assert.equal(d.fechas.length, 31, 'todos los días de diciembre ocupados');
+    assert.equal(d.fechas[0], '2026-12-01');
+    assert.equal(d.fechas[30], '2026-12-31');
+    assert.match(d.mensaje, /huéspedes descansando/);
+});
+
+test('modo espera: rango siempre no disponible, con mensaje', async () => {
+    const env = envModoEspera();
+    const checkin = sumarDias(hoyEnNegocio(), 30);
+    const checkout = sumarDias(checkin, 3);
+    const r = await disponibilidad({
+        request: new Request(
+            `https://alvear.test/api/availability?checkin=${checkin}&checkout=${checkout}`,
+            { headers: { 'cf-connecting-ip': 'espera-rango' } },
+        ),
+        env,
+    });
+    assert.equal(r.status, 200);
+    const d = await r.json();
+    assert.equal(d.disponible, false);
+    assert.match(d.mensaje, /huéspedes descansando/);
+});
+
+test('modo espera: reserve deriva a consulta (503 pausa) sin crear reserva', async () => {
+    const env = envModoEspera();
+    const checkin = sumarDias(hoyEnNegocio(), 30);
+    const payload = {
+        origen: 'test',
+        nombre: 'Prueba Integracion',
+        correo: 'prueba.integracion@ejemplo.com',
+        checkin,
+        checkout: sumarDias(checkin, 3),
+        personas: 2,
+        consent: true,
+        idempotency_key: crypto.randomUUID(),
+    };
+    const r = await reservar({
+        request: new Request('https://alvear.test/api/reserve', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'cf-connecting-ip': 'espera-reserva',
+                Origin: 'https://alvear.test',
+            },
+            body: JSON.stringify(payload),
+        }),
+        env,
+    });
+    assert.equal(r.status, 503);
+    const d = await r.json();
+    assert.equal(d.codigo, 'pausa');
+    assert.equal(d.fallback, 'lead');
+    assert.match(d.error, /huéspedes descansando/);
 });

@@ -20,7 +20,7 @@
 
 import { MAX_BODY_BYTES, chequearRateLimit, claveRateLimit } from '../../lib/lead-core.js';
 import {
-    json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, MSG_PROXIMAMENTE, ipDe,
+    json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, MSG_PROXIMAMENTE, MSG_ESPERA, modoEspera, ipDe,
     validarPedidoPublico,
 } from '../../lib/api-http.js';
 import {
@@ -94,6 +94,12 @@ export async function onRequest(context) {
             return json(422, {
                 ok: false,
                 errores: ['El teléfono no tiene un formato válido.'],
+            });
+        }
+
+        if (modoEspera(env)) {
+            return json(503, {
+                ok: false, codigo: 'pausa', error: MSG_ESPERA, fallback: 'lead',
             });
         }
 

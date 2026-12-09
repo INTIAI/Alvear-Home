@@ -121,80 +121,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // Disponibilidad real: contadores calculados desde D1 vía
-    // /api/availability?mes=YYYY-MM. Si la API no puede verificar (sin base,
-    // error o límite) no se muestra nada: nunca inventamos escasez.
-    const disponibilidadViva = document.getElementById('disponibilidad-viva');
-    if (disponibilidadViva) {
-        const mesISO = (anio, mes) => `${anio}-${String(mes).padStart(2, '0')}`;
-        const diasDelMes = (anio, mes) => new Date(anio, mes, 0).getDate();
-        const nombreMes = (mes) => new Intl.DateTimeFormat('es-AR', { month: 'long' })
-            .format(new Date(2000, mes - 1, 1));
-        const fechaCorta = (iso) => {
-            const [a, m, d] = iso.split('-').map(Number);
-            return new Intl.DateTimeFormat('es-AR', {
-                weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC',
-            }).format(new Date(Date.UTC(a, m - 1, d))).replace(/\./g, '').replace(/,\s*/g, ' ');
-        };
-        const pedirMes = async (anio, mes) => {
-            const respuesta = await fetch(
-                `${AppConfig.endpointAvailability}?mes=${mesISO(anio, mes)}`,
-                { headers: { Accept: 'application/json' } },
-            );
-            if (!respuesta.ok) return null;
-            const datos = await respuesta.json();
-            if (!datos || datos.verificado !== true || !Array.isArray(datos.fechas)) return null;
-            return new Set(datos.fechas);
-        };
-
-        const actualizarDisponibilidadViva = async () => {
-            try {
-                const hoy = fechaLocalISO();
-                const [anio, mes] = hoy.slice(0, 7).split('-').map(Number);
-                const diaHoy = Number(hoy.slice(8, 10));
-                const ocupadas = await pedirMes(anio, mes);
-                if (!ocupadas) return;
-
-                const libres = [];
-                for (let d = diaHoy; d <= diasDelMes(anio, mes); d += 1) {
-                    const iso = `${mesISO(anio, mes)}-${String(d).padStart(2, '0')}`;
-                    if (!ocupadas.has(iso)) libres.push(iso);
-                }
-
-                let proxima = libres[0] || null;
-                for (let salto = 1; !proxima && salto <= 3; salto += 1) {
-                    const f = new Date(anio, mes - 1 + salto, 1);
-                    const a = f.getFullYear();
-                    const m = f.getMonth() + 1;
-                    const ocupadasSig = await pedirMes(a, m);
-                    if (!ocupadasSig) break;
-                    for (let d = 1; d <= diasDelMes(a, m); d += 1) {
-                        const iso = `${mesISO(a, m)}-${String(d).padStart(2, '0')}`;
-                        if (!ocupadasSig.has(iso)) { proxima = iso; break; }
-                    }
-                }
-
-                const partes = [];
-                if (libres.length > 0) {
-                    partes.push(`Quedan ${libres.length} ${libres.length === 1
-                        ? 'noche libre' : 'noches libres'} en ${nombreMes(mes)}`);
-                } else {
-                    partes.push(`Sin noches libres en ${nombreMes(mes)}`);
-                }
-                partes.push(proxima
-                    ? `próxima noche libre: ${fechaCorta(proxima)}`
-                    : 'consultá por WhatsApp para otras fechas');
-
-                disponibilidadViva.textContent = partes.join(' · ');
-                disponibilidadViva.classList.remove('oculto');
-            } catch {
-                // Sin datos verificados no se publica ningún contador.
-            }
-        };
-
-        actualizarDisponibilidadViva();
-    }
-
     if (form) {
 
         const hoy = fechaLocalISO();
@@ -232,15 +158,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const f = new Date(Date.UTC(a, m - 1, d + 1));
             const p2 = (n) => String(n).padStart(2, '0');
             return `${f.getUTCFullYear()}-${p2(f.getUTCMonth() + 1)}-${p2(f.getUTCDate())}`;
-        };
-
-        const temporadaLabel = (id) => {
-            const raw = String(id || '');
-            if (/^especial/i.test(raw)) return 'temporada especial';
-            if (/^alta/i.test(raw)) return 'temporada alta';
-            if (/^media/i.test(raw)) return 'temporada media';
-            if (/^baja/i.test(raw)) return 'temporada baja';
-            return 'tarifa';
         };
 
         // Cotiza noche por noche: cada noche toma la tarifa activa de mayor
@@ -334,18 +251,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (cotizacion.nochesMinimas > noches) {
                 pintarResumen(noches,
-                    `noches · ${temporadaLabel(cotizacion.tramos[0].id)} · mínimo `
-                    + `${cotizacion.nochesMinimas} noches.`);
+                    `noches · mínimo ${cotizacion.nochesMinimas} noches.`);
                 return;
             }
 
             const sena = Math.round(cotizacion.total * cotizacion.pctSena / 100);
-            const multi = cotizacion.tramos.length > 1;
-            const detalle = cotizacion.tramos
-                .map((t) => `${temporadaLabel(t.id)}${multi && t.noches > 1 ? ' ×' + t.noches : ''}`)
-                .join(' + ');
             pintarResumen(noches,
-                `noches · ${detalle} · total estimado ${moneda(cotizacion.total)} · `
+                `noches · total estimado ${moneda(cotizacion.total)} · `
                 + `seña ${cotizacion.pctSena}% (${moneda(sena)})`);
         };
 
@@ -428,7 +340,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 clearTimeout(reloj);
                 const datos = await respuesta.json().catch(() => ({}));
                 if (respuesta.ok && datos && datos.disponible === false) {
-                    mostrarError(errorFechas, 'Esas fechas ya están reservadas. Elegí otras.');
+                    mostrarError(errorFechas, datos.mensaje || 'Esas fechas ya están reservadas. Elegí otras.');
                     inputCheckin.focus();
                     return;
                 }
@@ -620,7 +532,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 if (res.status === 503 && res.datos && res.datos.fallback === 'lead') {
                     mostrarError(errorFormulario,
-                        'El pago online todavía no está habilitado. Tocá “Enviar Consulta” y te escribimos para coordinar tu estadía.');
+                        res.datos.codigo === 'pausa' && res.datos.error
+                            ? res.datos.error
+                            : 'El pago online todavía no está habilitado. Tocá “Enviar Consulta” y te escribimos para coordinar tu estadía.');
                     btnEnviarPresupuesto.innerText = "PAGO NO DISPONIBLE";
                     return;
                 }

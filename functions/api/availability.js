@@ -10,8 +10,8 @@
 
 
 
-import { chequearRateLimit, claveRateLimit, esFechaValida, nochesEntre } from '../../lib/lead-core.js';
-import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, ipDe } from '../../lib/api-http.js';
+import { chequearRateLimit, claveRateLimit, esFechaValida, nochesEntre, sumarDias } from '../../lib/lead-core.js';
+import { json, MSG_INVALIDA, MSG_LIMITE, MSG_FALLA, MSG_ESPERA, modoEspera, ipDe } from '../../lib/api-http.js';
 import { verificarDisponibilidad, fechasOcupadasEnRango, initEsquema } from '../../lib/reservas-store.js';
 
 const LIMITE_IP = 60;
@@ -25,6 +25,18 @@ function rangoMes(mes) {
         ? `${a + 1}-01-01`
         : `${a}-${String(m + 1).padStart(2, '0')}-01`;
     return { desde, hasta };
+}
+
+function todasLasFechas(desde, hasta) {
+    const fechas = [];
+    let d = desde;
+    let iteraciones = 0;
+    while (d < hasta && iteraciones < 400) {
+        fechas.push(d);
+        d = sumarDias(d, 1);
+        iteraciones += 1;
+    }
+    return fechas;
 }
 
 export async function onRequest(context) {
@@ -63,6 +75,14 @@ export async function onRequest(context) {
                 return json(400, { ok: false, error: MSG_INVALIDA });
             }
             const { desde, hasta } = rangoMes(mes);
+            if (modoEspera(env)) {
+                return json(200, {
+                    ok: true, verificado: true,
+                    fechas: todasLasFechas(desde, hasta), mensaje: MSG_ESPERA,
+                }, {
+                    'Cache-Control': 'public, max-age=60, s-maxage=60',
+                });
+            }
             const fechas = await fechasOcupadasEnRango(env.D1, { desde, hasta, ahoraISO });
             // El calendario del mes tolera 60 s de cache: es el mismo dato
             // para todos y evita golpear D1 en cada carga de landing.
@@ -77,6 +97,10 @@ export async function onRequest(context) {
         if (!esFechaValida(checkin) || !esFechaValida(checkout)
             || nochesEntre(checkin, checkout) <= 0) {
             return json(400, { ok: false, error: MSG_INVALIDA });
+        }
+
+        if (modoEspera(env)) {
+            return json(200, { ok: true, verificado: true, disponible: false, mensaje: MSG_ESPERA });
         }
 
         const { disponible } = await verificarDisponibilidad(
